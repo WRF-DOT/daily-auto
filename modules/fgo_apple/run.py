@@ -73,6 +73,20 @@ def _do_run(ctx):
     if not res.post_bundle(str(mod_dir / "resource")).wait().succeeded:
         return ("failed", "资源加载失败（检查 pipeline JSON / image 模板）")
 
+    # pipeline JSON 里的 StartApp/StopApp 包名是按 vivo 渠道服写的；按 config 的 package 覆盖，
+    # 这样官服（B服）只需把 package 改成 com.bilibili.fatego，不用改 pipeline 文件。
+    pkg = str(p["package"]).strip() or "com.bilibili.fgo.vivo"
+    try:
+        ok_ov = res.override_pipeline({
+            n: {"package": pkg}
+            for n in ("FGO_搓苹果", "步骤_检查体力不足", "完成_关闭FGO", "失败_关闭FGO")
+        })
+        if not ok_ov:
+            ctx.warn("覆盖包名失败，继续使用 pipeline 默认包名")
+    except Exception as e:
+        ctx.warn(f"覆盖包名异常（继续用 pipeline 默认）: {e}")
+    ctx.log(f"游戏包名: {pkg}")
+
     ctrl = AdbController(
         adb_path=p["adb_path"],
         address=p["address"],

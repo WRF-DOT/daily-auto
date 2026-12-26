@@ -18,7 +18,7 @@ Windows 桌面小工具（PySide6 图形界面）：点一下「开始执行」�
 | # | 步骤 id | 做什么 | 成功判定 | 实测耗时 |
 |---|---------|--------|----------|----------|
 | 1 | `mumu_start` | 用 MuMuManager 启动 MuMu 实例 1，等 Android 启动完成、ADB 端口就绪 | `getprop sys.boot_completed=1` 且能 adb shell | 5~70s（冷启动更久） |
-| 2 | `fgo_apple` | 启动渠道服 FGO → 关各类弹窗 → 主界面点体力加号 → 兑换青铜树苗 → 加号拉满 → 交换 → 关闭成功提示 → 关闭 FGO | 走到节点 `完成_关闭FGO`；体力不足(AP<40)走 `步骤_检查体力不足` → 标记 **skipped** 跳过 | 10~80s |
+| 2 | `fgo_apple` | 启动 FGO（官服/渠道服均可，包名走配置）→ 关各类弹窗 → 主界面点体力加号 → 兑换青铜树苗 → 加号拉满 → 交换 → 关闭成功提示 → 关闭 FGO | 走到节点 `完成_关闭FGO`；体力不足(AP<40)走 `步骤_检查体力不足` → 标记 **skipped** 跳过 | 10~80s |
 | 3 | `ark_maa` | 清残留 adb → 启动 MAA → 等窗口就绪且自检完成 → 点「Link Start!」→ 等全部任务完成 → 关 MAA、强停方舟 | MAA 日志出现「任务已全部完成！」 | 13~18 分钟 |
 | 4 | `mumu_stop` | 关闭 MuMu 实例，为终末地让出屏幕/内存 | 实例完全退出 | ~5s |
 | 5 | `endfield_launch` | 启动鹰角启动器 → 点右下角「开始游戏」→ 等终末地窗口 → 等 Loading → 标题画面点屏幕中心进入游戏 | 主窗口出现并点击完成 | ~90s |
@@ -38,7 +38,9 @@ Windows 桌面小工具（PySide6 图形界面）：点一下「开始执行」�
   - 实例索引 **1**，分辨率 **1920×1080**（FGO 识别 pipeline 按长边 1280 缩放的 1280×720 画面制作）
   - ADB 端口：由 MuMu 自动分配（本机为 16416，`config.json` 中可改）
 - **游戏**（都需已登录、已有日常进度）：
-  - FGO **渠道服**（B 站/vivo），包名 `com.bilibili.fgo.vivo`
+  - FGO：**官服（B 服）** 包名 `com.bilibili.fatego`，或 **vivo 渠道服** 包名 `com.bilibili.fgo.vivo`
+    - 在 `config.json` → `fgo_apple.package` 填对应包名即可（运行时会覆盖 pipeline 里的启动/关闭节点，不用改 pipeline JSON）
+    - 本机默认填的是 vivo 渠道服；给官服好友用就改成 `com.bilibili.fatego`
   - 明日方舟（官服），包名 `com.hypergryph.arknights`
   - 终末地（通过鹰角启动器启动）
 - **外部工具**（自行安装，路径写进 `config.json`）：
@@ -109,7 +111,8 @@ py -3.13 -m venv .venv
 - **新增弹窗模板的方法**（弹窗不一定出现，没被识别时该步超时失败并会在 `runtime\debug\on_error\` 和 `runtime\debug\vision\` 留下截图）：
   1. 打开最新失败截图，裁下弹窗上的按钮（如「关闭」「×」），保存为 `resource/image/xxx.png`；
   2. 把文件名加到 `pipeline/fgo_apple.json` 对应节点的 `template` 数组，并在 `threshold` 数组追加阈值（一般 0.8~0.85）。
-- 参数：`skip_low_ap`（自动跳过 / 直接判失败）、`package`、`entry`、`adb_path`、`address`、`timeout`。
+- 参数：`skip_low_ap`（自动跳过 / 直接判失败）、`package`（vivo 渠道服 `com.bilibili.fgo.vivo` / 官服 `com.bilibili.fatego`，运行时通过 `Resource.override_pipeline` 写进 `FGO_搓苹果`、`步骤_检查体力不足`、`完成_关闭FGO`、`失败_关闭FGO` 四个节点）、`entry`、`adb_path`、`address`、`timeout`。
+- **官服适配说明**：模板图（关闭按钮、公告 ×、加号、树苗、交换等）截自 vivo 渠道服，官服游戏内 UI 基本一致；`步骤_关闭vivo弹窗`（`x_vivo.png`）在官服只是不会命中、无副作用。若官服启动时有不同的 B 站登录/公告/实名弹窗挡住画面，按 5.2 从 `on_error` 截图补一张按钮图即可。
 - 调试现场：`modules/fgo_apple/runtime/debug/`（`vision/` 每次识别一张图、`on_error/` 失败全屏图、`maafw.log`）。**每次开跑前会自动清空上一轮的全部调试图片与 `maafw.log`**，只保留最近一轮现场，不会无限增长。
 
 ### 5.3 `ark_maa`
@@ -176,13 +179,16 @@ daily-auto/
 6. **分辨率与缩放**：MuMu 必须 1920×1080；`endfield_launch` / `ark_maa` / `maaend_run` 的按钮坐标都是按窗口「比例」写的，针对 1920×1080、100% 显示缩放和默认窗口尺寸标定，改了窗口大小/DPI 缩放可能点偏（可在 `config.json` 改比例或 `start_btn_x/y`、`link_btn_x/y`）。
 7. **调度器死锁坑（已修）**：从计划任务拉起的 GUI（`pythonw`）里用后台线程阻塞读 stdin 管道，同时主线程加载 numpy/OpenBLAS 的 DLL 会死锁。`orchestrator.py` 已改为 `PeekNamedPipe` 轮询读停止指令。
 8. **FGO 截图 ROI**：`resource/pipeline/fgo_apple.json` 中所有 `roi` 必须在 1280×720 内（越界 maafw 会直接判定未命中）；改模板/ROI 时注意。
-9. **弹窗种类多**：FGO 的活动/首次登录/友情点数等弹窗文案各不相同，通用思路是「只认按钮、不认文字」，没有匹配到的弹窗模板就按 5.2 的流程补一张按钮图。
+9. **FGO 官服/渠道服**：包名不同（官服 `com.bilibili.fatego`，vivo 渠道服 `com.bilibili.fgo.vivo`），`fgo_apple.package` 配置错会启动/关闭错应用或找不到游戏；pipeline 里的 `x_vivo.png` 弹窗模板只对 vivo 渠道服有效。
+10. **弹窗种类多**：FGO 的活动/首次登录/友情点数等弹窗文案各不相同，通用思路是「只认按钮、不认文字」，没有匹配到的弹窗模板就按 5.2 的流程补一张按钮图。
 
 ---
 
 ## 8. 分享 / 分发
 
 - **直接发压缩包**：把仓库内容打包成 `DailyAuto-v0.1.zip`（不含 `.venv/`、`logs/`、`modules/fgo_apple/runtime/`），对方解压后按「安装」一节操作即可；也可以把整个文件夹丢给对方的 AI，让它读本 README 帮忙安装并改 `config.json` 里的路径。
+  - **官服（B 服）好友**：记得把 `config.json` → `fgo_apple.package` 改成 `com.bilibili.fatego`（vivo 渠道服保持默认的 `com.bilibili.fgo.vivo`）；
+  - 压缩包里的模板图截自 vivo 渠道服，官服首次运行若遇到未识别的新弹窗，按 5.2 从 `modules/fgo_apple/runtime/debug/on_error/` 的最新截图补模板。
 - **GitHub**：<https://github.com/WRF-DOT/daily-auto>
 
 ---
@@ -192,6 +198,7 @@ daily-auto/
 - **v0.1（2026-12-26）**：首个完整版本，真实全流程跑通（7 步共 2822s，耗时 47 分钟，无残留进程）。
   - FGO：补充友情点数弹窗的「关闭」按钮模板 `fp_close.png`（阈值 0.85，避免在行动力面板误触）；
   - 新增每次运行前自动清理 `runtime/debug/vision`、`runtime/debug/on_error` 与 `maafw.log` 的机制（此前单日累计 7200+ 张 / 约 540MB）；
+  - 支持 FGO 官服（B 服）：`fgo_apple.package` 改为可配置，运行时覆盖 pipeline 的 StartApp/StopApp 包名（官服填 `com.bilibili.fatego`）；
   - 补齐 README、requirements.txt、.gitignore。
 
 ## 10. 许可证
