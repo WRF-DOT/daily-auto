@@ -1,0 +1,13 @@
+# 本地环境
+.venv/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 运行产物
+logs/
+modules/fgo_apple/runtime/
+
+# 打包产物
+*.zip

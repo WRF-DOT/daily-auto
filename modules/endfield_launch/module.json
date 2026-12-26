@@ -1,0 +1,13 @@
+{
+  "id": "endfield_launch",
+  "name": "启动终末地",
+  "desc": "经官方启动器启动（不能直接运行 Endfield.exe，会白屏）：启动 Launcher → 点右下角「开始游戏」→ 等 Loading → 标题画面点击屏幕中心进入游戏。",
+  "fields": [
+    { "key": "launcher", "label": "启动器路径", "type": "text", "default": "D:\\三角\\Hypergryph Launcher\\Launcher.exe" },
+    { "key": "start_btn_x", "label": "开始游戏按钮 X 比例", "type": "number", "default": 0.838 },
+    { "key": "start_btn_y", "label": "开始游戏按钮 Y 比例", "type": "number", "default": 0.875 },
+    { "key": "title_wait", "label": "标题画面等待(秒)", "type": "number", "default": 30, "hint": "游戏窗口出现后等多久再点屏幕中心" },
+    { "key": "title_click", "label": "标题画面自动点击", "type": "select", "default": "是", "options": ["是", "否（手动）"] },
+    { "key": "timeout", "label": "进游戏超时(秒)", "type": "number", "default": 240 }
+  ]
+}

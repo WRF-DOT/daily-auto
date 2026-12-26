@@ -1,0 +1,3 @@
+# run_app.bat / setup_task.bat 为 GBK 编码 + CRLF，禁止 git 改行尾/换编码
+*.bat -text
+*.ps1 -text

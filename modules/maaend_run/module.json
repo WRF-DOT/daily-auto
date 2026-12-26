@@ -1,0 +1,49 @@
+{
+  "id": "maaend_run",
+  "name": "运行 MAAEnd 日常",
+  "desc": "启动 MaaEnd（预设「全套日常」）→ 点底部「开始任务」→ 等 16 个任务全部完成（日志出现 tasks-completed）。实测约 68 分钟，请留足超时。",
+  "fields": [
+    {
+      "key": "exe",
+      "label": "MaaEnd.exe 路径",
+      "type": "text",
+      "default": "C:\\Users\\wangr\\Downloads\\MaaEnd-win-x86_64-v3.2.0\\MaaEnd.exe"
+    },
+    {
+      "key": "dir",
+      "label": "MaaEnd 目录",
+      "type": "text",
+      "default": "C:\\Users\\wangr\\Downloads\\MaaEnd-win-x86_64-v3.2.0"
+    },
+    {
+      "key": "start_btn_x",
+      "label": "开始任务按钮 X 比例",
+      "type": "number",
+      "default": 0.601
+    },
+    {
+      "key": "start_btn_y",
+      "label": "开始任务按钮 Y 比例",
+      "type": "number",
+      "default": 0.951
+    },
+    {
+      "key": "timeout",
+      "label": "等待全部任务完成超时(秒)",
+      "type": "number",
+      "default": 7200,
+      "hint": "实测约 68 分钟，建议不少于 5400"
+    },
+    {
+      "key": "confirm_mode",
+      "label": "完成判定",
+      "type": "select",
+      "default": "等待全部任务完成",
+      "options": [
+        "等待全部任务完成",
+        "仅验证开始任务"
+      ],
+      "hint": "正式用「等待全部任务完成」；只想测到点中开始任务就结束用「仅验证开始任务」"
+    }
+  ]
+}

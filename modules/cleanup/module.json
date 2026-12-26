@@ -1,0 +1,8 @@
+{
+  "id": "cleanup",
+  "name": "收尾关闭",
+  "desc": "关闭 MAAEnd、go-service、cpp-algo、终末地及启动器相关残留进程。",
+  "fields": [
+    { "key": "kill", "label": "要关闭的进程", "type": "text", "default": "MaaEnd.exe,go-service.exe,cpp-algo.exe,Endfield.exe,Games.exe,GamesPerf.exe,PlatformProcess.exe" }
+  ]
+}

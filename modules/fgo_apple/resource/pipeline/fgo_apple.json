@@ -1,0 +1,227 @@
+{
+    "FGO_搓苹果": {
+        "action": "StartApp",
+        "package": "com.bilibili.fgo.vivo",
+        "next": [
+            "[JumpBack]步骤_引导点击",
+            "[JumpBack]步骤_关闭vivo弹窗",
+            "[JumpBack]步骤_点击开始更新",
+            "[JumpBack]步骤_领取关闭弹窗",
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "[JumpBack]步骤_点击屏幕开始",
+            "步骤_进入主界面点加号"
+        ],
+        "timeout": 180000,
+        "rate_limit": 700,
+        "post_delay": 600
+    },
+    "步骤_引导点击": {
+        "recognition": "TemplateMatch",
+        "template": "tips_click.png",
+        "threshold": 0.8,
+        "action": "Click",
+        "next": [],
+        "max_hit": 5,
+        "post_delay": 1200
+    },
+    "步骤_关闭vivo弹窗": {
+        "recognition": "TemplateMatch",
+        "template": "x_vivo.png",
+        "threshold": 0.8,
+        "action": "Click",
+        "next": [],
+        "max_hit": 8,
+        "post_delay": 1000
+    },
+    "步骤_点击开始更新": {
+        "recognition": "TemplateMatch",
+        "template": "update_btn.png",
+        "threshold": 0.8,
+        "action": "Click",
+        "next": [],
+        "max_hit": 2,
+        "post_delay": 3000
+    },
+    "步骤_领取关闭弹窗": {
+        "recognition": "TemplateMatch",
+        "template": [
+            "gift_close.png",
+            "ok_btn.png",
+            "fp_close.png"
+        ],
+        "threshold": [
+            0.8,
+            0.8,
+            0.85
+        ],
+        "action": "Click",
+        "next": [],
+        "max_hit": 8,
+        "post_delay": 1000
+    },
+    "步骤_关闭右上角弹窗": {
+        "recognition": "TemplateMatch",
+        "template": [
+            "x_box_1.png",
+            "x_box_2.png",
+            "x_announce.png",
+            "x_tips.png"
+        ],
+        "threshold": [
+            0.8,
+            0.8,
+            0.8,
+            0.8
+        ],
+        "action": "Click",
+        "next": [],
+        "max_hit": 12,
+        "post_delay": 1000
+    },
+    "步骤_点击屏幕开始": {
+        "recognition": "TemplateMatch",
+        "template": "title_touch.png",
+        "threshold": 0.8,
+        "action": "Click",
+        "next": [],
+        "max_hit": 5,
+        "post_delay": 1500
+    },
+    "步骤_进入主界面点加号": {
+        "recognition": "TemplateMatch",
+        "template": "ap_plus.png",
+        "roi": [
+            125,
+            652,
+            95,
+            66
+        ],
+        "threshold": 0.85,
+        "action": "Click",
+        "next": [
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "[JumpBack]步骤_领取关闭弹窗",
+            "步骤_点击兑换树苗"
+        ],
+        "timeout": 12000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "target": [
+            167,
+            692,
+            1,
+            1
+        ],
+        "target_method": "Gaussian"
+    },
+    "步骤_点击兑换树苗": {
+        "recognition": "TemplateMatch",
+        "template": "exchange_sapling.png",
+        "threshold": 0.85,
+        "action": "Click",
+        "next": [
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "[JumpBack]步骤_领取关闭弹窗",
+            "步骤_检查体力不足",
+            "步骤_点击加号箭头"
+        ],
+        "timeout": 10000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "roi": [
+            760,
+            540,
+            300,
+            110
+        ]
+    },
+    "步骤_检查体力不足": {
+        "recognition": "TemplateMatch",
+        "template": "ap_insufficient.png",
+        "threshold": 0.85,
+        "action": "StopApp",
+        "package": "com.bilibili.fgo.vivo",
+        "next": []
+    },
+    "步骤_点击加号箭头": {
+        "recognition": "TemplateMatch",
+        "template": "plus_arrow.png",
+        "threshold": 0.85,
+        "action": "Click",
+        "repeat": 4,
+        "repeat_delay": 300,
+        "next": [
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "[JumpBack]步骤_领取关闭弹窗",
+            "步骤_点击交换"
+        ],
+        "timeout": 10000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "roi": [
+            850,
+            220,
+            160,
+            140
+        ]
+    },
+    "步骤_点击交换": {
+        "recognition": "TemplateMatch",
+        "template": "btn_swap.png",
+        "threshold": 0.85,
+        "action": "Click",
+        "pre_delay": 400,
+        "next": [
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "步骤_关闭成功提示"
+        ],
+        "timeout": 10000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "roi": [
+            660,
+            520,
+            300,
+            120
+        ]
+    },
+    "步骤_关闭成功提示": {
+        "recognition": "TemplateMatch",
+        "template": [
+            "gift_close.png",
+            "ok_btn.png"
+        ],
+        "threshold": [
+            0.85,
+            0.85
+        ],
+        "action": "Click",
+        "roi": [
+            430,
+            480,
+            420,
+            160
+        ],
+        "next": [
+            "完成_关闭FGO"
+        ],
+        "timeout": 15000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "完成_关闭FGO": {
+        "action": "StopApp",
+        "package": "com.bilibili.fgo.vivo",
+        "next": []
+    },
+    "失败_关闭FGO": {
+        "action": "StopApp",
+        "package": "com.bilibili.fgo.vivo",
+        "next": []
+    }
+}

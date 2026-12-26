@@ -1,0 +1,10 @@
+# 界面
+PySide6-Essentials==6.12.1
+shiboken6==6.12.1
+pillow==13.0.0
+
+# 自动化框架（FGO 步骤用）
+MaaFw==6.0.0
+MaaAgentBinary==1.0.1
+numpy==2.5.5
+StrEnum==0.5.0

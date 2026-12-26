@@ -1,0 +1,52 @@
+{
+  "mumu_start": {
+    "manager": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe",
+    "index": 1,
+    "port": 16416,
+    "timeout": 90
+  },
+  "fgo_apple": {
+    "skip_low_ap": "自动",
+    "timeout": 180,
+    "entry": "FGO_搓苹果",
+    "package": "com.bilibili.fgo.vivo",
+    "adb_path": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe",
+    "address": "127.0.0.1:16416"
+  },
+  "ark_maa": {
+    "exe": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\MAA.exe",
+    "dir": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64",
+    "gui_log": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\debug\\gui.log",
+    "package": "com.hypergryph.arknights",
+    "adb_path": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe",
+    "address": "127.0.0.1:16416",
+    "timeout": 2400,
+    "link_btn_x": 0.187,
+    "link_btn_y": 0.934,
+    "confirm_mode": "等待全部任务完成"
+  },
+  "mumu_stop": {
+    "manager": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe",
+    "index": 1,
+    "timeout": 90
+  },
+  "endfield_launch": {
+    "launcher": "D:\\三角\\Hypergryph Launcher\\Launcher.exe",
+    "start_btn_x": 0.838,
+    "start_btn_y": 0.875,
+    "title_wait": 30,
+    "title_click": "是",
+    "timeout": 240
+  },
+  "maaend_run": {
+    "exe": "C:\\Users\\wangr\\Downloads\\MaaEnd-win-x86_64-v3.2.0\\MaaEnd.exe",
+    "dir": "C:\\Users\\wangr\\Downloads\\MaaEnd-win-x86_64-v3.2.0",
+    "start_btn_x": 0.601,
+    "start_btn_y": 0.951,
+    "timeout": 7200,
+    "confirm_mode": "等待全部任务完成"
+  },
+  "cleanup": {
+    "kill": "MaaEnd.exe,go-service.exe,cpp-algo.exe,Endfield.exe,Games.exe,GamesPerf.exe,PlatformProcess.exe"
+  }
+}

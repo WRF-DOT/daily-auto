@@ -1,0 +1,13 @@
+{
+  "id": "fgo_apple",
+  "name": "FGO 每日搓苹果",
+  "desc": "启动渠道服 FGO → 关闭各类弹窗 → 主界面体力加号 → 兑换青铜树苗 → 加号拉满 → 交换 → 关闭成功提示 → 关闭 FGO。体力不足（AP<40）时走跳过分支。",
+  "fields": [
+    { "key": "skip_low_ap", "label": "体力不足时", "type": "select", "default": "自动", "options": ["自动", "直接判失败"] },
+    { "key": "package", "label": "游戏包名", "type": "text", "default": "com.bilibili.fgo.vivo" },
+    { "key": "entry", "label": "流程入口节点", "type": "text", "default": "FGO_搓苹果" },
+    { "key": "adb_path", "label": "ADB 路径", "type": "text", "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe" },
+    { "key": "address", "label": "ADB 地址", "type": "text", "default": "127.0.0.1:16416" },
+    { "key": "timeout", "label": "超时(秒)", "type": "number", "default": 180 }
+  ]
+}

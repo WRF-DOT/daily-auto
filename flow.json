@@ -1,0 +1,48 @@
+{
+  "default": "daily",
+  "stop_on_fail": true,
+  "flows": {
+    "daily": {
+      "name": "全套日常",
+      "steps": [
+        {
+          "id": "mumu_start",
+          "enabled": true
+        },
+        {
+          "id": "fgo_apple",
+          "enabled": true
+        },
+        {
+          "id": "ark_maa",
+          "enabled": true
+        },
+        {
+          "id": "mumu_stop",
+          "enabled": true
+        },
+        {
+          "id": "endfield_launch",
+          "enabled": true
+        },
+        {
+          "id": "maaend_run",
+          "enabled": true
+        },
+        {
+          "id": "cleanup",
+          "enabled": true
+        }
+      ]
+    },
+    "selftest": {
+      "name": "自检（只跑收尾）",
+      "steps": [
+        {
+          "id": "cleanup",
+          "enabled": true
+        }
+      ]
+    }
+  }
+}
