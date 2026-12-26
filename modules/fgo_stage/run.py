@@ -19,7 +19,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 import winutil
-from fgo_kit import FgoSession, stage_by_name
+from fgo_kit import FgoSession, missing_stage_nodes, stage_by_name
 
 FAIL = "失败_关闭FGO"
 POLL_INTERVAL = 5.0   # 秒；只叫 EnumWindows 看标题，零截图
@@ -340,6 +340,9 @@ def run(ctx):
     p = ctx.params
     mode = p.get("confirm_mode", "等待 BBC 完成")
     stage = stage_by_name(p.get("stage", "剑冠位战"))
+    miss_nodes = missing_stage_nodes(stage)
+    if miss_nodes:
+        return ("failed", f"关卡「{stage.get('name')}」在 stages.json 里引用了不存在的节点：{', '.join(miss_nodes)}")
 
     session = FgoSession(ctx)
     override = None

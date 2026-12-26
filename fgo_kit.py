@@ -25,6 +25,19 @@ def load_stages():
     return [s for s in doc.get("stages", []) if isinstance(s, dict)]
 
 
+# 关卡注册表里引用 pipeline 节点的字段（改了 pipeline 节点名要同步改 stages.json）
+STAGE_NODE_KEYS = ("entry", "confirm_node", "goal_node")
+
+
+def missing_stage_nodes(stage):
+    """检查关卡记录引用的节点是否都存在于 fgo_common/resource/pipeline/*.json。
+
+    返回 ["entry=xxx", ...]；空列表表示引用完整。防止改 pipeline 节点名后 stages.json 静默失效。
+    """
+    nodes = pipeline_nodes()
+    return [f"{k}={stage.get(k)}" for k in STAGE_NODE_KEYS if stage.get(k) not in nodes]
+
+
 def stage_by_name(name):
     for s in load_stages():
         if s.get("name") == name:

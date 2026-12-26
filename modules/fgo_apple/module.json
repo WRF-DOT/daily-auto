@@ -17,7 +17,6 @@
       "key": "package",
       "label": "游戏包名",
       "type": "text",
-      "default": "com.bilibili.fgo.vivo",
       "shared": "fgo_package"
     },
     {
@@ -31,14 +30,12 @@
       "key": "adb_path",
       "label": "ADB 路径",
       "type": "text",
-      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe",
       "shared": "adb_path"
     },
     {
       "key": "address",
       "label": "ADB 地址",
       "type": "text",
-      "default": "127.0.0.1:16416",
       "shared": "adb_address"
     }
   ]

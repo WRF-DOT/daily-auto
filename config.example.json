@@ -1,0 +1,51 @@
+{
+  "_说明": "这是首次启动时自动复制成 config.json 的模板：common 段里路径 / 包名等留空的项，请打开界面右上角「⚙ 设置」按提示填写；字段含义见 REFERENCE.md。",
+  "common": {
+    "mumu_manager": "",
+    "mumu_index": 1,
+    "adb_path": "",
+    "adb_port": 16416,
+    "fgo_package": "",
+    "bbc_exe": "",
+    "bbc_cwd": "",
+    "maa_exe": "",
+    "maa_gui_log": "",
+    "ark_package": "com.hypergryph.arknights",
+    "maa_link_btn_x": 0.187,
+    "maa_link_btn_y": 0.934,
+    "endfield_launcher": "",
+    "endfield_btn_x": 0.838,
+    "endfield_btn_y": 0.875,
+    "endfield_title_wait": 30,
+    "endfield_title_click": "是",
+    "maaend_exe": "",
+    "maaend_dir": "",
+    "maaend_btn_x": 0.601,
+    "maaend_btn_y": 0.951,
+    "timeout_mumu_start": 90,
+    "timeout_mumu_stop": 90,
+    "timeout_maa": 2400,
+    "timeout_bbc": 10800,
+    "timeout_maaend": 7200,
+    "timeout_endfield": 240,
+    "cleanup_kill": "MaaEnd.exe,go-service.exe,cpp-algo.exe,Endfield.exe,Games.exe,GamesPerf.exe,PlatformProcess.exe"
+  },
+  "mumu_start": {},
+  "fgo_start": {},
+  "fgo_apple": {
+    "skip_low_ap": "自动"
+  },
+  "fgo_stage": {
+    "stage": "剑冠位战",
+    "confirm_mode": "等待 BBC 完成"
+  },
+  "ark_maa": {
+    "confirm_mode": "等待全部任务完成"
+  },
+  "mumu_stop": {},
+  "endfield_launch": {},
+  "maaend_run": {
+    "confirm_mode": "等待全部任务完成"
+  },
+  "cleanup": {}
+}

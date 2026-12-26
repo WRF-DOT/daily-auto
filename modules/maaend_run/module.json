@@ -7,35 +7,30 @@
       "key": "exe",
       "label": "MaaEnd.exe 路径",
       "type": "text",
-      "default": "C:\\Users\\wangr\\Downloads\\MaaEnd-win-x86_64-v3.2.0\\MaaEnd.exe",
       "shared": "maaend_exe"
     },
     {
       "key": "dir",
       "label": "MaaEnd 目录",
       "type": "text",
-      "default": "C:\\Users\\wangr\\Downloads\\MaaEnd-win-x86_64-v3.2.0",
       "shared": "maaend_dir"
     },
     {
       "key": "start_btn_x",
       "label": "开始任务按钮 X 比例",
       "type": "number",
-      "default": 0.601,
       "shared": "maaend_btn_x"
     },
     {
       "key": "start_btn_y",
       "label": "开始任务按钮 Y 比例",
       "type": "number",
-      "default": 0.951,
       "shared": "maaend_btn_y"
     },
     {
       "key": "timeout",
       "label": "等待全部任务完成超时(秒)",
       "type": "number",
-      "default": 7200,
       "shared": "timeout_maaend"
     },
     {

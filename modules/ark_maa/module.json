@@ -7,56 +7,48 @@
       "key": "exe",
       "label": "MAA.exe 路径",
       "type": "text",
-      "default": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\MAA.exe",
       "shared": "maa_exe"
     },
     {
       "key": "gui_log",
       "label": "gui.log 路径",
       "type": "text",
-      "default": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\debug\\gui.log",
       "shared": "maa_gui_log"
     },
     {
       "key": "package",
       "label": "游戏包名",
       "type": "text",
-      "default": "com.hypergryph.arknights",
       "shared": "ark_package"
     },
     {
       "key": "adb_path",
       "label": "ADB 路径（仅结束方舟用）",
       "type": "text",
-      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe",
       "shared": "adb_path"
     },
     {
       "key": "address",
       "label": "ADB 地址",
       "type": "text",
-      "default": "127.0.0.1:16416",
       "shared": "adb_address"
     },
     {
       "key": "timeout",
       "label": "等待全部任务完成超时(秒)",
       "type": "number",
-      "default": 2400,
       "shared": "timeout_maa"
     },
     {
       "key": "link_btn_x",
       "label": "Link Start 按钮 X 比例",
       "type": "number",
-      "default": 0.187,
       "shared": "maa_link_btn_x"
     },
     {
       "key": "link_btn_y",
       "label": "Link Start 按钮 Y 比例",
       "type": "number",
-      "default": 0.934,
       "shared": "maa_link_btn_y"
     },
     {

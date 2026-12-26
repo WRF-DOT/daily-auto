@@ -7,28 +7,24 @@
       "key": "manager",
       "label": "MuMuManager 路径",
       "type": "text",
-      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe",
       "shared": "mumu_manager"
     },
     {
       "key": "index",
       "label": "实例索引",
       "type": "number",
-      "default": 1,
       "shared": "mumu_index"
     },
     {
       "key": "port",
       "label": "ADB 端口",
       "type": "number",
-      "default": 16416,
       "shared": "adb_port"
     },
     {
       "key": "timeout",
       "label": "等待超时(秒)",
       "type": "number",
-      "default": 90,
       "shared": "timeout_mumu_start"
     }
   ]

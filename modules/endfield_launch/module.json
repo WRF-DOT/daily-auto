@@ -7,35 +7,30 @@
       "key": "launcher",
       "label": "启动器路径",
       "type": "text",
-      "default": "D:\\三角\\Hypergryph Launcher\\Launcher.exe",
       "shared": "endfield_launcher"
     },
     {
       "key": "start_btn_x",
       "label": "开始游戏按钮 X 比例",
       "type": "number",
-      "default": 0.838,
       "shared": "endfield_btn_x"
     },
     {
       "key": "start_btn_y",
       "label": "开始游戏按钮 Y 比例",
       "type": "number",
-      "default": 0.875,
       "shared": "endfield_btn_y"
     },
     {
       "key": "title_wait",
       "label": "标题画面等待(秒)",
       "type": "number",
-      "default": 30,
       "shared": "endfield_title_wait"
     },
     {
       "key": "title_click",
       "label": "标题画面自动点击",
       "type": "select",
-      "default": "是",
       "options": [
         "是",
         "否（手动）"
@@ -46,7 +41,6 @@
       "key": "timeout",
       "label": "进游戏超时(秒)",
       "type": "number",
-      "default": 240,
       "shared": "timeout_endfield"
     }
   ]

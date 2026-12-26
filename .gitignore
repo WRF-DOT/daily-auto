@@ -1,6 +1,9 @@
 # 本地环境
 .venv/
 
+# 个人配置（含本机路径，首次运行会从 config.example.json 自动生成）
+config.json
+
 # Python 缓存
 __pycache__/
 *.py[cod]

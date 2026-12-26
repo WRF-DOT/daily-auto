@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from common_config import load_common, resolve as resolve_shared
+from common_config import ensure_config_file, load_common, required_missing, resolve as resolve_shared
 
 # numpy 自带的 OpenBLAS 在某些 pythonw 启动链下会在 DLL 初始化里卡死；限制单线程可避开线程池初始化。
 # 必须在 numpy 被导入前设置，所以放在所有模块导入之前。
@@ -108,6 +108,7 @@ class Orchestrator:
         self.stop_event = threading.Event()
         self._human_out = sys.stdout  # 非事件模式用
 
+        ensure_config_file(ROOT / "config.json")
         self.config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
         self.flow_doc = json.loads((ROOT / "flow.json").read_text(encoding="utf-8"))
 
@@ -216,6 +217,30 @@ class Orchestrator:
         t0 = time.time()
         self.emit({"event": "run_start", "flow": flow_id, "name": flow.get("name", flow_id),
                    "steps": enabled, "time": _now()})
+
+        # 开跑前检查：启用的步骤里必填设置（common 里的路径/包名）有没有空着；有空就直接报出来，不白跑前面的步骤
+        common = load_common(self.config)
+        pre_missing = []
+        for sid in enabled:
+            mj = ROOT / "modules" / sid / "module.json"
+            try:
+                meta = json.loads(mj.read_text(encoding="utf-8"))
+            except Exception:
+                continue  # 模块缺失 / 读不了留给下面的正式循环上报
+            miss = required_missing(common, meta.get("fields", []))
+            if miss:
+                pre_missing.append((sid, meta.get("name", sid), miss))
+        if pre_missing:
+            for sid, name, miss in pre_missing:
+                labels = "、".join(lbl for _k, lbl in miss)
+                self.emit({"event": "step_start", "id": sid, "name": name, "time": _now()})
+                self.emit({"event": "log", "id": sid, "level": "err",
+                           "msg": f"设置未填写：{labels}（打开界面右上角「⚙ 设置」补全后再运行）", "time": _now()})
+                self.emit({"event": "step_end", "id": sid, "status": "failed",
+                           "summary": f"设置未填写：{labels}", "seconds": 0.0, "time": _now()})
+            self.emit({"event": "run_end", "status": "failed", "seconds": round(time.time() - t0, 1), "time": _now()})
+            return "failed"
+
         for s in steps:
             if not s.get("enabled", True):
                 self.emit({"event": "step_end", "id": s["id"], "status": "skipped",

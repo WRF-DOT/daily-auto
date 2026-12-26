@@ -7,7 +7,6 @@
       "key": "kill",
       "label": "要关闭的进程",
       "type": "text",
-      "default": "MaaEnd.exe,go-service.exe,cpp-algo.exe,Endfield.exe,Games.exe,GamesPerf.exe,PlatformProcess.exe",
       "shared": "cleanup_kill"
     }
   ]

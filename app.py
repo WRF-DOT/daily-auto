@@ -25,8 +25,8 @@ from PySide6.QtWidgets import (
 )
 
 from common_config import (
-    DEFAULTS as COMMON_DEFAULTS, GROUPS as SETTING_GROUPS, SELECT_OPTIONS,
-    load_common, resolve as resolve_shared,
+    ensure_config_file, grouped_fields, load_common, required_missing,
+    resolve as resolve_shared,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -136,6 +136,7 @@ class StepRow(QFrame):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        ensure_config_file(CONFIG_PATH)
         self.flow_doc = load_json(FLOW_PATH)
         self.config = load_json(CONFIG_PATH)
         flows = self.flow_doc.get("flows", {})
@@ -549,6 +550,7 @@ class MainWindow(QMainWindow):
         self.status_lbl.setText("设置 · 公用参数")
 
     def _leave_settings(self):
+        self.settings_page.clear_marks()
         self.stack.setCurrentIndex(0)
         self.btn_settings.setText("⚙ 设置")
         self.status_lbl.setText("就绪")
@@ -598,10 +600,37 @@ class MainWindow(QMainWindow):
         self.btn_main.style().polish(self.btn_main)
         self.btn_main.update()
 
+    def _missing_setup(self, step_ids):
+        """启用的步骤里，哪些必填设置（common 必填项）还是空的。返回 [(sid, 步骤名, [(键, 中文名)])]。"""
+        common = load_common(self.config)
+        out = []
+        for sid in step_ids:
+            meta = self.meta.get(sid) or {}
+            miss = required_missing(common, meta.get("fields", []))
+            if miss:
+                out.append((sid, meta.get("name", sid), miss))
+        return out
+
     def _start_run(self):
         enabled = [s["id"] for s in self.flow["steps"] if s.get("enabled", True)]
         if not enabled:
             self.append_log("没有启用的步骤，先在左侧勾选。", "warn")
+            return
+        missing = self._missing_setup(enabled)
+        if missing:
+            lines, keys = [], []
+            for sid, name, miss in missing:
+                labels = "、".join(lbl for _, lbl in miss)
+                keys += [k for k, _ in miss]
+                self.append_log(f"{name}：还有设置没填 → {labels}", "err")
+                lines.append(f"· {name}：{labels}")
+            self._enter_settings()
+            self.settings_page.mark_missing(keys)
+            QMessageBox.information(
+                self, "还差几项设置",
+                "下面这些还没填，填好再点「开始执行」：\n\n" + "\n".join(lines)
+                + "\n\n已打开「⚙ 设置」页，红框里的就是没填的项。",
+            )
             return
         for sid, row in self.rows.items():
             row.set_badge("pending")
@@ -816,6 +845,12 @@ class SettingsPage(QWidget):
         head.addWidget(b_def)
         lay.addLayout(head)
 
+        self.warn_lbl = QLabel("")
+        self.warn_lbl.setStyleSheet("color:#c42b1c;font-size:12px;")
+        self.warn_lbl.setWordWrap(True)
+        self.warn_lbl.setVisible(False)
+        lay.addWidget(self.warn_lbl)
+
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -823,7 +858,7 @@ class SettingsPage(QWidget):
         vl = QVBoxLayout(holder)
         vl.setContentsMargins(0, 0, 4, 0)
         vl.setSpacing(10)
-        for title, items in SETTING_GROUPS:
+        for title, fields in grouped_fields():
             card = QFrame()
             card.setObjectName("card")
             cl = QVBoxLayout(card)
@@ -837,12 +872,19 @@ class SettingsPage(QWidget):
             form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
             form.setHorizontalSpacing(14)
             form.setVerticalSpacing(6)
-            for key, label, typ, hint in items:
-                if typ == "select":
+            for f in fields:
+                key = f["key"]
+                if f.get("type") == "select":
                     w = QComboBox()
-                    w.addItems(SELECT_OPTIONS.get(key, []))
+                    w.addItems([str(o) for o in (f.get("options") or [])])
                 else:
                     w = QLineEdit()
+                    if f.get("required"):
+                        w.setPlaceholderText("必填，还没填")
+                    elif f.get("derive"):
+                        w.setPlaceholderText("留空自动推导")
+                label = f.get("label", key)
+                hint = f.get("hint") or ""
                 lbl = QLabel(label)
                 lbl.setObjectName("formLabel")
                 lbl.setMinimumWidth(160)
@@ -860,7 +902,7 @@ class SettingsPage(QWidget):
                     form.addRow(lbl, cell)
                 else:
                     form.addRow(lbl, w)
-                self.edits[key] = (w, typ, label)
+                self.edits[key] = (w, f)
             cl.addLayout(form)
             vl.addWidget(card)
         vl.addStretch(1)
@@ -884,25 +926,55 @@ class SettingsPage(QWidget):
         self.load(config_doc)
 
     def load(self, config_doc):
-        common = load_common(config_doc)
-        for key, (w, typ, _label) in self.edits.items():
-            v = common.get(key)
-            if typ == "select":
+        """按 config.json 的原始值回填（留空的自动推导项保持空，显示占位提示；运行时再推导）。"""
+        self.clear_marks()
+        raw = (config_doc or {}).get("common") or {}
+        for key, (w, f) in self.edits.items():
+            v = raw.get(key)
+            if isinstance(v, str):
+                v = v.strip()
+            if v is None or v == "":
+                v = f.get("default", "")
+            if f.get("type") == "select":
                 w.setCurrentText("" if v is None else str(v))
             else:
                 w.setText("" if v is None else str(v))
 
     def _restore_defaults(self):
-        for key, (w, typ, _label) in self.edits.items():
-            v = COMMON_DEFAULTS.get(key)
-            if typ == "select":
-                w.setCurrentText(str(v))
+        self.clear_marks()
+        for key, (w, f) in self.edits.items():
+            v = f.get("default", "")
+            if f.get("type") == "select":
+                w.setCurrentText("" if v is None else str(v))
             else:
                 w.setText("" if v is None else str(v))
 
+    def mark_missing(self, keys):
+        """把还空着的必填项标红，并在页头列出中文名。"""
+        keys = set(keys or [])
+        self.clear_marks()
+        if not keys:
+            return
+        names = []
+        for key, (w, f) in self.edits.items():
+            if key not in keys:
+                continue
+            w.setStyleSheet("border:1px solid #c42b1c;")
+            names.append(f.get("label", key))
+        if names:
+            self.warn_lbl.setText("还没填：" + "、".join(names))
+            self.warn_lbl.setVisible(True)
+
+    def clear_marks(self):
+        for w, _f in self.edits.values():
+            w.setStyleSheet("")
+        self.warn_lbl.setText("")
+        self.warn_lbl.setVisible(False)
+
     def _on_save(self):
         common = {}
-        for key, (w, typ, label) in self.edits.items():
+        for key, (w, f) in self.edits.items():
+            typ = f.get("type", "text")
             if typ == "select":
                 common[key] = w.currentText().strip()
                 continue
@@ -910,12 +982,29 @@ class SettingsPage(QWidget):
             if typ == "number":
                 try:
                     fv = float(text)
-                    text = fv if "." in text else int(fv)
+                    if "." in text or isinstance(f.get("default"), float):
+                        text = fv
+                    else:
+                        text = int(fv)
                 except ValueError:
-                    QMessageBox.warning(self, "设置", f"「{label}」需要填数字。")
+                    QMessageBox.warning(self, "设置", f"「{f.get('label', key)}」需要填数字。")
                     w.setFocus()
                     return
             common[key] = text
+        # 必填项还空着：先列清单确认，避免一保存才发现某步骤跑不了
+        effective = load_common({"common": common})
+        missing = [(key, f.get("label", key)) for key, (_w, f) in self.edits.items()
+                   if f.get("required") and not str(effective.get(key, "") or "").strip()]
+        if missing:
+            ret = QMessageBox.question(
+                self, "还有必填项没填",
+                "这些还空着：\n\n" + "\n".join(f"· {label}" for _k, label in missing)
+                + "\n\n对应的步骤会无法运行。要先保存吗？",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+            )
+            if ret != QMessageBox.Yes:
+                self.mark_missing([k for k, _ in missing])
+                return
         self.saveRequested.emit(common)
 
 

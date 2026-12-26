@@ -42,20 +42,20 @@ Windows 桌面小工具（PySide6 图形界面）：点一下「开始执行」�
 - **Python 依赖**：见 `requirements.txt`
 - **模拟器**：MuMu 模拟器 12
   - 实例索引 **1**，分辨率 **1920×1080**（FGO 识别 pipeline 按长边 1280 缩放的 1280×720 画面制作）
-  - ADB 端口：由 MuMu 自动分配（本机为 16416，界面右上角「⚙ 设置」里可改）
+  - ADB 端口：由 MuMu 自动分配（常见 16416，界面右上角「⚙ 设置」里可改）
 - **游戏**（都需已登录、已有日常进度）：
   - FGO：**官服（B 服）** 包名 `com.bilibili.fatego`，或 **vivo 渠道服** 包名 `com.bilibili.fgo.vivo`
-    - 统一在界面右上角「⚙ 设置」→「FGO」分组里改「FGO 游戏包名」一次，FGO 三个步骤自动共用（运行时会自动覆盖全部 StartApp/StopApp 节点，不用改 pipeline JSON）
-    - 本机默认填的是 vivo 渠道服；官服好友改成 `com.bilibili.fatego` 即可
+    - 在界面右上角「⚙ 设置」→「FGO」分组里填一次「FGO 游戏包名」，FGO 三个步骤自动共用（运行时会自动覆盖全部 StartApp/StopApp 节点，不用改 pipeline JSON）
   - 明日方舟（官服），包名 `com.hypergryph.arknights`
   - 终末地（通过鹰角启动器启动）
-- **外部工具**（自行安装，路径写进 `config.json`）：
+- **外部工具**（自行安装，路径在界面「⚙ 设置」里填）：
   - **MAA** v4.24.0：已在 MAA 里配好 MuMu 连接（「MuMu 模拟器 (16416) - 官服」）和要跑的日常任务队列
   - **MaaEnd** v3.2.0（自更新至 v3.7.0）：已配好 Win32-Front 截图方式与终末地「全套日常」预设；**需要管理员权限运行**
-  - **BBchannel**（仅刷关卡流程）：本机在 `D:\ceshi\BBchannel\`，`bbc_exe` 指向 `dist\BBchannel64\BBchannel.exe`（或 `启动.cmd`），`bbc_cwd` 必须是 BBchannel 根目录（否则读不到 `scripts_settings.json`）；BBC 里预先配好要刷的关卡脚本、助战、次数（对应标签页 简中服）
-  - 鹰角启动器：`Launcher.exe`（本机在 `D:\三角\Hypergryph Launcher\`）
+  - **BBchannel**（仅刷关卡流程）：装好 BBchannel 后把「BBC 程序路径」填成 `dist\BBchannel64\BBchannel.exe`（或 `启动.cmd`）；「BBC 工作目录」留空会自动从程序路径推导（手动填必须是 BBchannel 根目录，否则读不到 `scripts_settings.json`）；BBC 里预先配好要刷的关卡脚本、助战、次数（对应标签页 简中服）
+  - 鹰角启动器：`Launcher.exe`
 
 > 分配原则：**装机时配一次就好、对怎么打游戏没影响的东西**（MuMu / ADB / FGO 包名 / BBC / MAA / MaaEnd / 终末地路径、按钮比例、超时、收尾进程列表）统一放在 `config.json` 的 `common` 段，在界面右上角「⚙ 设置」页里改；**每次可能想换的玩法选项**（指定关卡、结束判定、体力不足时怎么办）留在对应步骤的右侧面板里。
+> 全新安装的配置由 `config.example.json` 生成，路径 / FGO 包名默认都是空的（不含任何作者本机路径）。
 
 ---
 
@@ -78,6 +78,8 @@ py -3.13 -m venv .venv
 - `run_app.bat`：直接启动图形界面（若当前不是管理员，MaaEnd 那步可能弹 UAC 或失败）；
 - `run_all.bat`：无界面在命令行跑一遍当前默认流程（调试用）。
 
+**首次配置**：第一次打开界面时会自动从 `config.example.json` 生成 `config.json`（路径全部为空）。点右上角「⚙ 设置」，填带「必填，还没填」占位字的项 —— MuMuManager / ADB 路径、FGO 游戏包名、MAA.exe、终末地启动器、MaaEnd.exe，要刷关卡再加 BBC 程序路径；`BBC 工作目录`、`gui.log 路径`、`MaaEnd 目录` 留空即可自动推导，不用管。也可以把本 README 和 `REFERENCE.md` 交给 AI，让它照本机实际安装位置帮你填 `config.json`。
+
 ---
 
 ## 4. 使用
@@ -85,6 +87,8 @@ py -3.13 -m venv .venv
 图形界面分几块：
 
 - **顶栏右侧「⚙ 设置」**：在**同一个窗口内**切到设置页（不另开窗口；右上角按钮变成「← 返回」），按分组统一配置公用参数 —— MuMu/ADB（路径、实例索引、ADB 端口）、FGO 包名、BBC 程序路径与工作目录、MAA（exe、gui.log、方舟包名、Link Start 按钮比例）、终末地启动器 / MAAEnd（路径、按钮比例、标题画面等待与自动点击）、各项超时、收尾要关闭的进程。保存写回 `config.json` 的 `common` 段，各步骤自动读取；有「恢复默认」按钮，运行中不能进设置页。
+  - 路径 / 包名等默认留空：点「开始执行」时如果启用步骤缺必填项，会直接跳到设置页把缺的项标红并列出中文名，不会白跑；手动点「保存并返回」时若必填还空着也会先列清单确认。
+  - `BBC 工作目录`、`gui.log 路径`、`MaaEnd 目录` 留空时自动从对应的 exe 路径推导（推导规则见 `REFERENCE.md`）。
 - **左侧步骤列表**：显示每一步状态徽标（待执行 / 执行中 / 完成 / 跳过 / 失败）。每步前面的勾选框控制是否启用；**「FGO 每日搓苹果」与「FGO 刷关卡（BBC）」互斥**（勾上一个自动取消另一个），选择即时写回 `flow.json`，下次打开记住上次的选择。默认勾选搓苹果。全选时 FGO 两项仍保持搓苹果。
 - **右侧上方**：选中步骤的说明与参数表单，改动即时写回 `config.json`。`fgo_stage` 的「指定关卡」是一个下拉框，选项来自 `fgo_common/stages.json`。
 - **右侧下方 + 底部**：实时日志、状态与「开始执行 / 停止」按钮。停止会立刻中断当前步骤（FGO 会顺带关闭游戏收尾；BBC 等待中也会关掉 BBC 与 FGO）。
@@ -187,15 +191,17 @@ py -3.13 -m venv .venv
 daily-auto/
 ├─ app.py                 PySide6 桌面端（主界面 / 窗口内设置页 / 步骤列表互斥勾选 / 参数表单 / 实时日志 / 开始停止 / 启动置顶）
 ├─ orchestrator.py        编排核心：按 flow.json 依次加载 modules/<id>/run.py；--events 输出 JSON 事件流给 GUI
-├─ common_config.py       公用设置（config.json 的 common 段：各程序路径 / 包名 / ADB / 按钮比例 / 超时 / 收尾进程，设置页分组定义）
+├─ common_config.py       公用设置唯一声明 FIELDS（28 项：分组/中文名/默认值/必填/留空推导/提示）+ load_common / resolve / required_missing / ensure_config_file
 ├─ winutil.py             Win32 窗口枚举 / 置顶 / 恢复 / 真实鼠标点击（ctypes，无第三方依赖）
-├─ fgo_kit.py             FGO 公共运行时（FgoSession、关卡注册表、包名覆盖、清理调试缓存）
+├─ fgo_kit.py             FGO 公共运行时（FgoSession、关卡注册表与节点引用校验、包名覆盖、清理调试缓存）
 ├─ fgo_common/
 │  ├─ stages.json         刷关卡注册表（GUI「指定关卡」下拉框的数据源）
 │  └─ resource/
 │     ├─ image/*.png      全部 FGO 模板图（弹窗按钮 + 关卡导航）
 │     └─ pipeline/        common.json / start.json / apple.json / stage_saber.json
-├─ config.json            公用参数（common 段，设置页写这里）+ 各步骤的玩法选项（关卡 / 结束判定）
+├─ config.json            个人配置（不入库；首次启动由 config.example.json 自动生成）：common 段 + 各步骤玩法选项
+├─ config.example.json    配置模板：路径 / FGO 包名留空，其余填通用默认值
+├─ REFERENCE.md           参考手册：common / 步骤 / stages / module / flow 字段表、pipeline 节点表、各文件方法名表
 ├─ flow.json              流程定义：default=daily + 步骤勾选状态（含互斥 FGO 项与上次选择）
 ├─ requirements.txt       Python 依赖
 ├─ run_app.bat            直接启动 GUI
@@ -204,7 +210,7 @@ daily-auto/
 ├─ logs/                  每日运行日志（运行生成，不入库）
 └─ modules/
    ├─ mumu_start/  mumu_stop/  endfield_launch/  ark_maa/  maaend_run/  cleanup/
-   │    ├─ module.json    步骤名、说明、界面参数字段（key/label/type/options/options_file/default）
+   │    ├─ module.json    步骤名、说明、界面参数字段（key/label/type/options/options_file/default；shared 映射 common，hidden 为内部字段）
    │    └─ run.py         run(ctx) → ("done"|"skipped"|"failed", "摘要")，用 ctx.log/ctx.sleep/ctx.check_stop
    ├─ fgo_start/          module.json + run.py（启动到主界面）
    ├─ fgo_apple/          module.json + run.py（搓苹果）
@@ -213,6 +219,7 @@ daily-auto/
 
 想新增一个步骤：在 `modules/` 下新建文件夹，放 `module.json` + `run.py`，再到 `flow.json` 需要它的 `steps` 里加一行 `{ "id": "你的模块名", "enabled": true }` 即可，界面会自动出现。
 字段类型 `select` 支持写死 `options`，也支持 `options_file`（如 `fgo_common/stages.json`，取每项的 `name`）。
+字段总表、`stages.json` 字段说明、pipeline 节点表、各文件的方法名表都整理在 **`REFERENCE.md`**。
 
 ---
 
@@ -240,9 +247,9 @@ daily-auto/
 
 ## 8. 分享 / 分发
 
-- **直接发压缩包**：把仓库内容打包（不含 `.venv/`、`logs/`、`modules/*/runtime/`），对方解压后按「安装」一节操作即可；也可以把整个文件夹丢给对方的 AI，让它读本 README 帮忙安装并改 `config.json` 里的路径。
-  - **官服（B 服）好友**：打开界面右上角「⚙ 设置」→「FGO」分组 →「FGO 游戏包名」改成 `com.bilibili.fatego`，点「保存并返回」即可（FGO 三个步骤共用；vivo 渠道服保持默认）；
-  - 刷关卡流程还需对方自行安装 BBchannel 并把 `bbc_exe` / `bbc_cwd` 改成自己的路径、在 BBC 里配好脚本；
+- **直接发压缩包**：把仓库内容打包（不含 `.venv/`、`logs/`、`modules/*/runtime/`、`config.json`），对方解压后按「安装」一节操作即可；也可以把整个文件夹丢给对方的 AI，让它读本 README 和 `REFERENCE.md` 帮忙安装并照本机实际路径填 `config.json`（首次启动会自动从 `config.example.json` 生成空白配置）。
+  - **FGO 包名**：首次配置时按自己的服务器填 —— 官服（B 服）`com.bilibili.fatego`，vivo 渠道服 `com.bilibili.fgo.vivo`（FGO 三个步骤共用）；
+  - 刷关卡流程还需对方自行安装 BBchannel 并在设置页填「BBC 程序路径」（`bbc_cwd` 留空自动推导）、在 BBC 里配好脚本；
   - 压缩包里的模板图截自 vivo 渠道服，官服首次运行若遇到未识别的新弹窗，按 5.3 从 `modules/<步骤>/runtime/debug/on_error/` 的最新截图补模板。
 - **GitHub**：<https://github.com/WRF-DOT/daily-auto>
 
@@ -251,6 +258,7 @@ daily-auto/
 ## 9. 更新记录
 
 - **v0.3（2026-12-27）**：设置页改为窗口内跳转；所有装机参数（BBC / MAA / MAAEnd / 终末地 / MAA 路径、按钮比例、超时、收尾进程）从步骤面板移进设置页，步骤面板只留关卡选择、结束判定、体力不足时等玩法选项；共享字段扩展为 `shared` 直接映射 `common` 键。
+  - （同日补充，不另升版本号）配置默认值不再包含作者本机路径：`config.example.json` 路径 / FGO 包名留空，`config.json` 加入 `.gitignore` 并在首次运行时自动复制生成；`common_config.py` 把 `DEFAULTS` + `GROUPS` + `SELECT_OPTIONS` 合并为单一 `FIELDS` 声明（28 项含分组 / 中文名 / 默认 / 必填 / 留空推导 / 提示），`module.json` 的 shared 字段不再重复写 `default`；运行前校验必填设置，缺失时 GUI 自动跳到设置页标红并拦截（无界面运行也会直接报出缺哪项），保存时必填为空先列清单确认；`bbc_cwd` / `maa_gui_log` / `maaend_dir` 留空时从对应 exe 路径自动推导；`fgo_stage` 启动时校验 `stages.json` 引用的节点是否存在；新增 `REFERENCE.md`（字段表 + pipeline 节点表 + 方法名表）。
 - **v0.2（2026-12-27）**：FGO 拆出独立步骤 + 刷关卡 + 设置与交互改进
   - 拆分为 `fgo_start`（启动到主界面）/ `fgo_apple`（搓苹果）/ `fgo_stage`（刷关卡 + BBC），公共代码抽到 `fgo_kit.py`、资源移到 `fgo_common/`；
   - 包名覆盖改为自动扫描全部 `StartApp`/`StopApp` 节点；
