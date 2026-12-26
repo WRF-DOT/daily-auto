@@ -79,7 +79,7 @@
         "threshold": 0.8,
         "action": "Click",
         "next": [
-            "步骤_职阶_判断剑士",
+            "步骤_职阶_判断目标",
             "步骤_职阶_点向上箭头"
         ],
         "timeout": 9000,
@@ -89,16 +89,16 @@
         "post_delay": 1400,
         "rate_limit": 400
     },
-    "步骤_职阶_判断剑士": {
+    "步骤_职阶_判断目标": {
         "recognition": "TemplateMatch",
         "template": "class_saber_text.png",
         "roi": [
-            33,
-            267,
-            413,
-            187
+            120,
+            318,
+            310,
+            100
         ],
-        "threshold": 0.82,
+        "threshold": 0.85,
         "action": "Click",
         "target": [
             1017,
@@ -109,7 +109,8 @@
         "post_delay": 1800,
         "next": [
             "步骤_关卡列表_点击关卡",
-            "步骤_关卡列表_下拉"
+            "步骤_关卡列表_滑动找关卡",
+            "步骤_关卡列表_底部回拉"
         ],
         "timeout": 9000,
         "on_error": [
@@ -131,7 +132,7 @@
         "post_delay": 900,
         "max_hit": 18,
         "next": [
-            "步骤_职阶_判断剑士",
+            "步骤_职阶_判断目标",
             "步骤_职阶_点向上箭头"
         ],
         "timeout": 30000,
@@ -152,48 +153,14 @@
         "action": "Click",
         "post_delay": 1600,
         "next": [
-            "步骤_关卡确认弹窗"
+            "步骤_关卡确认弹窗",
+            "步骤_道具不足提示"
         ],
         "timeout": 9000,
         "on_error": [
             "失败_关闭FGO"
         ],
         "pre_delay": 300
-    },
-    "步骤_关卡列表_下拉": {
-        "recognition": "TemplateMatch",
-        "template": "quest_name_saber.png",
-        "threshold": 0.65,
-        "action": "Swipe",
-        "begin": [
-            867,
-            300,
-            1,
-            1
-        ],
-        "end": [
-            867,
-            567,
-            1,
-            1
-        ],
-        "duration": 500,
-        "post_delay": 1000,
-        "max_hit": 6,
-        "next": [
-            "步骤_关卡列表_点击关卡",
-            "步骤_关卡列表_下拉"
-        ],
-        "timeout": 20000,
-        "on_error": [
-            "失败_关闭FGO"
-        ],
-        "roi": [
-            667,
-            67,
-            600,
-            587
-        ]
     },
     "步骤_关卡确认弹窗": {
         "recognition": "TemplateMatch",
@@ -247,6 +214,95 @@
         "action": "DoNothing",
         "next": [],
         "timeout": 25000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_道具不足提示": {
+        "recognition": "TemplateMatch",
+        "template": "btn_close_ok.png",
+        "roi": [
+            440,
+            500,
+            400,
+            140
+        ],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "next": [],
+        "timeout": 9000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_关卡列表_滑动找关卡": {
+        "recognition": "TemplateMatch",
+        "template": "list_saber_title.png",
+        "roi": [
+            667,
+            67,
+            600,
+            587
+        ],
+        "threshold": 0.88,
+        "action": "Swipe",
+        "begin": [
+            850,
+            560,
+            1,
+            1
+        ],
+        "end": [
+            850,
+            240,
+            1,
+            1
+        ],
+        "duration": 500,
+        "post_delay": 800,
+        "max_hit": 8,
+        "next": [
+            "步骤_关卡列表_点击关卡",
+            "步骤_关卡列表_滑动找关卡",
+            "步骤_关卡列表_底部回拉"
+        ],
+        "timeout": 30000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_关卡列表_底部回拉": {
+        "recognition": "TemplateMatch",
+        "template": "saber_kaisutei_title.png",
+        "roi": [
+            667,
+            67,
+            600,
+            587
+        ],
+        "threshold": 0.9,
+        "action": "Swipe",
+        "begin": [
+            850,
+            300,
+            1,
+            1
+        ],
+        "end": [
+            850,
+            470,
+            1,
+            1
+        ],
+        "duration": 500,
+        "post_delay": 800,
+        "max_hit": 3,
+        "next": [
+            "步骤_关卡列表_点击关卡",
+            "步骤_关卡列表_滑动找关卡",
+            "步骤_关卡列表_底部回拉"
+        ],
+        "timeout": 15000,
         "on_error": [
             "失败_关闭FGO"
         ]

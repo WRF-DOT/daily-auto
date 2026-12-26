@@ -30,12 +30,22 @@ STAGE_NODE_KEYS = ("entry", "confirm_node", "goal_node")
 
 
 def missing_stage_nodes(stage):
-    """检查关卡记录引用的节点是否都存在于 fgo_common/resource/pipeline/*.json。
+    """检查关卡记录引用的节点 / overrides 节点 / 模板图是否都存在。
 
-    返回 ["entry=xxx", ...]；空列表表示引用完整。防止改 pipeline 节点名后 stages.json 静默失效。
+    返回 ["entry=xxx", "overrides=xxx", "模板=xxx", ...]；空列表表示引用完整。
+    防止改 pipeline 节点名或删模板图后 stages.json 静默失效。
     """
     nodes = pipeline_nodes()
-    return [f"{k}={stage.get(k)}" for k in STAGE_NODE_KEYS if stage.get(k) not in nodes]
+    img_dir = COMMON_RES / "image"
+    miss = [f"{k}={stage.get(k)}" for k in STAGE_NODE_KEYS if stage.get(k) not in nodes]
+    for node_name, ov in (stage.get("overrides") or {}).items():
+        if node_name not in nodes:
+            miss.append(f"overrides={node_name}")
+        tpl = (ov or {}).get("template")
+        for t in ([tpl] if isinstance(tpl, str) else (tpl or [])):
+            if isinstance(t, str) and not (img_dir / t).is_file():
+                miss.append(f"模板={t}")
+    return miss
 
 
 def stage_by_name(name):

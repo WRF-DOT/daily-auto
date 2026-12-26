@@ -1,18 +1,66 @@
 {
-    "_说明": "FGO 刷关卡注册表：新增关卡 = 在 stages 里加一条 + 在 resource/pipeline/ 加对应节点 + 模板图。GUI「指定关卡」下拉框直接读这里的 name。",
+    "_说明": "FGO 刷关卡注册表：新增关卡 = 在 stages 里加一条（用 overrides 指定该关卡的职阶卡片模板 / 最高难度目标行模板 / 列表锚点模板，模板图放 resource/image/），GUI「指定关卡」下拉框直接读这里的 name。overrides 的 key 是 pipeline 节点名，value 会覆盖该节点的模板、阈值、next 等字段。",
     "stages": [
         {
             "id": "saber_grand_duel",
             "name": "剑冠位战",
-            "desc": "冠位戴冠战 → 剑士（剑冠位战）→ 关卡列表「冠位钻研战〔剑士〕」→ 任务开始 → 助战选择（之后交给 BBC）",
+            "desc": "冠位戴冠战 → 剑士（剑冠位战）→ 关卡列表找到最高难度「冠位钻研战〔剑士〕VI」→ 任务开始 → 助战选择（之后交给 BBC）",
             "entry": "步骤_主界面_开始",
             "confirm_node": "步骤_关卡确认弹窗",
             "goal_node": "完成_进入关卡",
+            "overrides": {
+                "步骤_职阶_判断目标": {
+                    "template": "class_saber_text.png"
+                },
+                "步骤_关卡列表_点击关卡": {
+                    "template": "quest_name_saber.png",
+                    "threshold": 0.88
+                },
+                "步骤_关卡列表_滑动找关卡": {
+                    "template": "list_saber_title.png",
+                    "threshold": 0.88
+                },
+                "步骤_关卡列表_底部回拉": {
+                    "template": "saber_kaisutei_title.png",
+                    "threshold": 0.9
+                }
+            },
+            "_overrides说明": "目标行模板 = 关卡名后缀 + 右侧「推荐等级 100★★★」整块（不含共用前缀「冠位钻研战」），只命中最高难度那一行；列表锚点 = 共用前缀「冠位钻研战〔剑士〕」，任何一行可见时上滑继续找；都不选「冠位认定战」；上滑到底只剩「冠位认定战」时用 底部回拉（识别「冠位认定战〔剑士〕」）往下拉回一点露出上一行",
             "ok_texts": [
                 "已完成",
                 "疑似缺少关卡刷本所需道具"
             ],
             "_ok_texts说明": "BBC「脚本停止！」弹窗正文含任意片段即算完成；冠位战类靠道具/次数的关卡打完后 BBC 弹「疑似缺少关卡刷本所需道具」属正常收尾（次数恢复后即耗尽）"
+        },
+        {
+            "id": "extra2_grand_duel",
+            "name": "额外职阶II",
+            "desc": "冠位戴冠战 → 额外职阶 II → 关卡列表上滑到最高难度「冠位钻研战〔额外职阶 II〕水 VII」→ 任务开始 → 助战选择（之后交给 BBC）",
+            "entry": "步骤_主界面_开始",
+            "confirm_node": "步骤_关卡确认弹窗",
+            "goal_node": "完成_进入关卡",
+            "overrides": {
+                "步骤_职阶_判断目标": {
+                    "template": "class_extra2_text.png"
+                },
+                "步骤_关卡列表_点击关卡": {
+                    "template": "extra2_water_vii.png",
+                    "threshold": 0.88
+                },
+                "步骤_关卡列表_滑动找关卡": {
+                    "template": "list_extra2_title.png",
+                    "threshold": 0.86
+                },
+                "步骤_关卡列表_底部回拉": {
+                    "template": "extra2_kaisutei_title.png",
+                    "threshold": 0.88
+                }
+            },
+            "_overrides说明": "额外职阶 II 列表从上到下：风 I、水 I～水 VII（难度递增）、冠位认定战（不选）；目标行模板 = 「水 VII」后缀 + 右侧「推荐等级 100★★★」整块，只命中最高难度 水 VII；列表锚点 = 共用前缀「冠位钻研战〔额外职阶 II〕」，任何一行可见时上滑继续找；上滑到底只剩「冠位认定战」时用 底部回拉（识别「冠位认定战〔额外职阶 II〕」）往下拉回一点露出上一行",
+            "ok_texts": [
+                "已完成",
+                "疑似缺少关卡刷本所需道具"
+            ]
         }
     ]
 }

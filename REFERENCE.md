@@ -93,12 +93,15 @@
 | `confirm_node` | 关卡确认弹窗节点名（`仅验证选关` 模式在此停下） |
 | `goal_node` | 目标节点名（到达即视为选关成功，`等待 BBC 完成` 模式下是进入助战界面） |
 | `ok_texts` | 数组；BBC「脚本停止！」弹窗正文含任意片段即算完成 |
+| `overrides` | 对象；键为 pipeline 节点名，值为覆盖字段（`template` / `threshold` 等），运行时作为 `pipeline_override` 传给 maafw，让多关卡共用节点只换模板 |
 
-`fgo_kit.missing_stage_nodes(stage)` 会校验 `entry` / `confirm_node` / `goal_node` 是否都存在于 `fgo_common/resource/pipeline/*.json`，`fgo_stage` 启动时先校验再执行。
+`fgo_kit.missing_stage_nodes(stage)` 会校验 `entry` / `confirm_node` / `goal_node` 是否都存在于 `fgo_common/resource/pipeline/*.json`，并校验 `overrides` 里的节点名与 `template` 指向的模板图文件是否存在，`fgo_stage` 启动时先校验再执行。
 
-当前唯一关卡：`id=saber_grand_duel`，`name=剑冠位战`，`entry=步骤_主界面_开始`，`confirm_node=步骤_关卡确认弹窗`，`goal_node=完成_进入关卡`，`ok_texts=["已完成", "疑似缺少关卡刷本所需道具"]`。
+当前两条关卡：
+- `id=saber_grand_duel`，`name=剑冠位战`：`步骤_职阶_判断目标`→`class_saber_text.png`、`步骤_关卡列表_点击关卡`→`quest_name_saber.png`、`步骤_关卡列表_滑动找关卡`→`list_saber_title.png`、`步骤_关卡列表_底部回拉`→`saber_kaisutei_title.png`；`ok_texts=["已完成", "疑似缺少关卡刷本所需道具"]`。
+- `id=extra2_grand_duel`，`name=额外职阶II`：`步骤_职阶_判断目标`→`class_extra2_text.png`、`步骤_关卡列表_点击关卡`→`extra2_water_vii.png`、`步骤_关卡列表_滑动找关卡`→`list_extra2_title.png`、`步骤_关卡列表_底部回拉`→`extra2_kaisutei_title.png`；`ok_texts` 同上。
 
-新增关卡：`stages.json` 加一条 → `pipeline/` 加节点 JSON（或复用现有节点）→ `image/` 放模板图 → 跑 `missing_stage_nodes()` 确认引用存在。
+新增关卡：`stages.json` 加一条（`overrides` 指到新模板）→ `pipeline/` 复用/新增节点 → `image/` 放模板图 → 跑 `missing_stage_nodes()` 确认引用存在。
 
 ## 6. `module.json` 字段规范
 
@@ -134,13 +137,17 @@
 | `stage_saber.json` | `步骤_主界面_开始` | 主界面识别 + 关弹窗；有横幅 → `步骤_寻找冠位戴冠战横幅`，无则 `步骤_主界面_滑动找横幅` |
 | | `步骤_主界面_滑动找横幅` | 上滑找横幅（自循环最多 6 次） |
 | | `步骤_寻找冠位戴冠战横幅` | 点横幅进职阶页 |
-| | `步骤_职阶_判断剑士` | 识别「剑士」卡片；命中后 `pre_delay 2800` 等入场动画再点「挑战」；否则 `步骤_职阶_点向上箭头` |
-| | `步骤_职阶_点向上箭头` | 循环切职阶卡片找到剑士 |
-| | `步骤_关卡列表_点击关卡` | 识别关卡名 `quest_name_saber`（阈值 0.86）点击 |
-| | `步骤_关卡列表_下拉` | 低阈值 0.65 确认为列表页，下滑找目标行 |
+| | `步骤_职阶_判断目标` | 在选中卡片槽位窄 ROI `[120,318,310,100]` 里识别选中卡两行文字（不含共用标题「冠位戴冠战」；模板按关卡 overrides：`class_saber_text.png` / `class_extra2_text.png`，阈值 0.85）；命中后 `pre_delay 2800` 等入场动画再点「挑战」；否则 `步骤_职阶_点向上箭头` |
+| | `步骤_职阶_点向上箭头` | 循环切职阶卡片找到目标职阶 |
+| | `步骤_关卡列表_点击关卡` | 识别最高难度行（`quest_name_saber.png` / `extra2_water_vii.png`，阈值 0.88）点击，next 接确认弹窗/道具不足提示 |
+| | `步骤_关卡列表_滑动找关卡` | 上滑找后续关卡（模板为列表标题锚点 `list_saber_title.png` / `list_extra2_title.png`，阈值 0.88，自循环最多 8 次） |
+| | `步骤_关卡列表_底部回拉` | 滑到底只剩「冠位认定战」时下拉回拉（模板 `saber_kaisutei_title.png` / `extra2_kaisutei_title.png`，阈值 0.9 / 0.88，最多 3 次） |
+| | `步骤_道具不足提示` | 识别「挑战该任务所需 风暴罐 不足」弹窗关闭按钮 `btn_close_ok.png`（阈值 0.85）；仅验证选关算通过 |
 | | `步骤_关卡确认弹窗` | 识别「取消」按钮（`confirm_node`，`仅验证选关` 在此止） |
 | | `步骤_点击任务开始` | 点「任务开始」`btn_quest_start` |
 | | `完成_进入关卡` | 识别「助战选择」标题 `support_title`（`goal_node`） |
+
+**模板选取原则**：模板不要包含多处共用的文字（标题/前缀，如「冠位戴冠战」「冠位钻研战〔…〕」），只裁目标独有部分（选中卡片两行字、难度后缀+推荐等级★）；ROI 收紧到目标唯一出现的槽位（如选中卡片 `[120,318,310,100]`）；大块/动态背景（水纹、光效）模板要缩成紧凑文字小块并实测实跑帧分数；用非目标页/非目标行做反例，确认分数与阈值有足够间隔（换区域解决误判，不靠硬抬阈值）。
 
 约定：各节点 `next` 里**正向节点必须排在 `[JumpBack]弹窗处理器` 之前**，否则会误点弹窗按钮造成死循环。
 

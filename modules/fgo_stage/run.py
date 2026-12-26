@@ -22,6 +22,7 @@ import winutil
 from fgo_kit import FgoSession, missing_stage_nodes, stage_by_name
 
 FAIL = "失败_关闭FGO"
+NO_DRUG = "步骤_道具不足提示"   # 点中关卡后游戏弹「挑战该任务所需 风暴罐 不足」弹窗（btn_close_ok.png）
 POLL_INTERVAL = 5.0   # 秒；只叫 EnumWindows 看标题，零截图
 HEARTBEAT = 60.0      # 秒；日志心跳间隔
 HERE = Path(__file__).resolve().parent
@@ -345,10 +346,11 @@ def run(ctx):
         return ("failed", f"关卡「{stage.get('name')}」在 stages.json 里引用了不存在的节点：{', '.join(miss_nodes)}")
 
     session = FgoSession(ctx)
-    override = None
+    # 关卡自己的节点覆盖（职阶卡片模板 / 目标关卡模板 / 是否上滑找关等，见 stages.json 的 overrides）
+    override = {k: dict(v) for k, v in (stage.get("overrides") or {}).items()}
     goal = stage["goal_node"]
     if mode == "仅验证选关":
-        override = {stage["confirm_node"]: {"next": []}}
+        override.setdefault(stage["confirm_node"], {})["next"] = []
         goal = stage["confirm_node"]
         ctx.log("确认模式：仅验证选关（走到确认弹窗即止，不点任务开始、不消耗体力）")
 
@@ -357,12 +359,15 @@ def run(ctx):
         return ("failed", err)
 
     ctx.log(f"关卡：{stage['name']} —— {stage.get('desc', '')}")
-    job_ok, names, elapsed = session.run(stage["entry"], pipeline_override=override)
+    job_ok, names, elapsed = session.run(stage["entry"], pipeline_override=override or None)
     hit_goal = goal in names
     hit_fail = FAIL in names
+    hit_nodrug = NO_DRUG in names
 
-    if not (job_ok and hit_goal and not hit_fail):
+    if not (job_ok and not hit_fail and (hit_goal or (mode == "仅验证选关" and hit_nodrug))):
         ctx.err(f"关卡导航失败，耗时 {elapsed:.1f}s")
+        if hit_nodrug:
+            ctx.err("关卡所需道具不足（风暴罐 / 白纸次数为 0）：目标关卡已点中，但游戏弹「挑战该任务所需风暴罐不足」，进不了确认弹窗")
         if names:
             ctx.log("经过节点: " + " -> ".join(names))
         try:
@@ -373,7 +378,10 @@ def run(ctx):
         ctx.log(f"调试日志: {session.debug_log}")
         return ("failed", f"导航到「{stage['name']}」失败（见日志）")
 
-    ctx.ok(f"已到达「{stage['name']}」关卡准备界面（{elapsed:.1f}s）")
+    if hit_nodrug:
+        ctx.ok(f"已点中「{stage['name']}」目标关卡（游戏提示风暴罐/白纸不足；{elapsed:.1f}s）")
+    else:
+        ctx.ok(f"已到达「{stage['name']}」关卡准备界面（{elapsed:.1f}s）")
     if mode == "仅验证选关":
         if names:
             ctx.log("经过节点: " + " -> ".join(names))
@@ -382,7 +390,11 @@ def run(ctx):
             ctx.log("已关闭 FGO")
         except Exception as e:
             ctx.warn(f"关闭 FGO 失败: {e}")
+        if hit_nodrug:
+            return ("done", f"选关验证通过（{elapsed:.1f}s，道具不足未进确认弹窗，未消耗体力）")
         return ("done", f"选关验证通过（{elapsed:.1f}s，未消耗体力）")
+    if hit_nodrug:
+        return ("failed", "道具不足（风暴罐 / 白纸次数为 0），无法进入关卡（见日志）")
 
     # ---- 启动 BBC，等它刷完
     bbc_pid = None
