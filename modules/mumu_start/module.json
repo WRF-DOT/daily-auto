@@ -3,9 +3,32 @@
   "name": "启动 MuMu 模拟器",
   "desc": "调用 MuMuManager 启动实例，等 Android 起来并确认 ADB 端口就绪。",
   "fields": [
-    { "key": "manager", "label": "MuMuManager 路径", "type": "text", "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe" },
-    { "key": "index", "label": "实例索引", "type": "number", "default": 1 },
-    { "key": "port", "label": "ADB 端口", "type": "number", "default": 16416, "hint": "由 MuMu 分配，仅用于校验是否启动成功" },
-    { "key": "timeout", "label": "等待超时(秒)", "type": "number", "default": 90 }
+    {
+      "key": "manager",
+      "label": "MuMuManager 路径",
+      "type": "text",
+      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe",
+      "shared": "mumu_manager"
+    },
+    {
+      "key": "index",
+      "label": "实例索引",
+      "type": "number",
+      "default": 1,
+      "shared": "mumu_index"
+    },
+    {
+      "key": "port",
+      "label": "ADB 端口",
+      "type": "number",
+      "default": 16416,
+      "shared": "adb_port"
+    },
+    {
+      "key": "timeout",
+      "label": "等待超时(秒)",
+      "type": "number",
+      "default": 90
+    }
   ]
 }

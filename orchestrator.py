@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from common_config import load_common, resolve as resolve_shared
+
 # numpy 自带的 OpenBLAS 在某些 pythonw 启动链下会在 DLL 初始化里卡死；限制单线程可避开线程池初始化。
 # 必须在 numpy 被导入前设置，所以放在所有模块导入之前。
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -193,9 +195,12 @@ class Orchestrator:
         return meta, mod, mdir
 
     def merged_params(self, step_id, meta):
+        """字段默认值 → shared 字段取 config.json 的 common 段 → 步骤自己的配置覆盖。"""
         p = {}
+        common = load_common(self.config)
         for f in meta.get("fields", []):
-            p[f["key"]] = f.get("default")
+            sv = resolve_shared(common, f)
+            p[f["key"]] = sv if sv is not None else f.get("default")
         p.update(self.config.get(step_id, {}))
         return p
 

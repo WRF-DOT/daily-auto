@@ -19,16 +19,20 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont, QTextCursor
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel,
-    QLineEdit, QMainWindow, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy,
-    QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame,
+    QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
+    QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
+
+from common_config import FIELDS as SHARED_FIELDS, load_common, resolve as resolve_shared
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 FLOW_PATH = ROOT / "flow.json"
 APP_TITLE = "DailyAuto"
-APP_VER = "v0.1"
+APP_VER = "v0.2"
+# 互斥对：FGO 搓苹果 / 刷关卡 二选一（勾了刷关卡会自动取消搓苹果，反之亦然）
+EXCLUSIVE = ("fgo_apple", "fgo_stage")
 
 BADGE = {
     "pending": ("待执行", "#f0f0f0", "#616161", "#e5e5e5"),
@@ -131,13 +135,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.flow_doc = load_json(FLOW_PATH)
         self.config = load_json(CONFIG_PATH)
-        self.flow_id = self.flow_doc.get("default") or next(iter(self.flow_doc["flows"]))
-        self.flow = self.flow_doc["flows"][self.flow_id]
-        self.step_ids = [s["id"] for s in self.flow.get("steps", [])]
+        flows = self.flow_doc.get("flows", {})
+        # 界面只用 daily 这一条流程（搓苹果 / 刷关卡都是其中的步骤，互斥勾选）；选过的状态记在 flow.json
+        self.flow_id = "daily" if "daily" in flows else (self.flow_doc.get("default") or next(iter(flows)))
+        self.flow = flows[self.flow_id]
         self.meta = {}
-        for sid in self.step_ids:
-            mj = ROOT / "modules" / sid / "module.json"
-            self.meta[sid] = load_json(mj) if mj.exists() else {"id": sid, "name": sid, "desc": "", "fields": []}
+        self._load_meta()
 
         self.rows = {}
         self.selected = self.step_ids[0] if self.step_ids else None
@@ -155,10 +158,19 @@ class MainWindow(QMainWindow):
         self.resize(1060, 730)
         self.setMinimumSize(940, 640)
         self._build_ui()
-        self._select_step(self.selected)
         for sid in self.step_ids:
             self.rows[sid].check.toggled.connect(lambda on, s=sid: self._on_toggle(s, on))
+        if self.selected:
+            self._select_step(self.selected)
         self._refresh_count()
+
+    def _load_meta(self):
+        """按当前 flow 刷新步骤列表与各步骤的 module.json 元数据。"""
+        self.step_ids = [s["id"] for s in self.flow.get("steps", [])]
+        self.meta = {}
+        for sid in self.step_ids:
+            mj = ROOT / "modules" / sid / "module.json"
+            self.meta[sid] = load_json(mj) if mj.exists() else {"id": sid, "name": sid, "desc": "", "fields": []}
 
     # ---------------------------------------------------------------- UI
     def _build_ui(self):
@@ -187,9 +199,12 @@ class MainWindow(QMainWindow):
         tl.addWidget(title)
         tl.addWidget(ver)
         tl.addStretch(1)
-        flow_lbl = QLabel(f"流程：{self.flow.get('name', self.flow_id)}")
-        flow_lbl.setObjectName("appVer")
-        tl.addWidget(flow_lbl)
+        self.btn_settings = QPushButton("⚙ 设置")
+        self.btn_settings.setObjectName("miniBtn")
+        self.btn_settings.setCursor(Qt.PointingHandCursor)
+        self.btn_settings.setToolTip("统一配置 FGO 游戏包名、ADB 路径、ADB 端口、MuMu 路径等公用参数（多个步骤共用，填一次即可）")
+        self.btn_settings.clicked.connect(self._open_settings)
+        tl.addWidget(self.btn_settings)
         root.addWidget(top)
 
         # 主体
@@ -224,15 +239,11 @@ class MainWindow(QMainWindow):
         hl = QVBoxLayout(holder)
         hl.setContentsMargins(0, 0, 0, 0)
         hl.setSpacing(2)
-        for s in self.flow.get("steps", []):
-            sid = s["id"]
-            row = StepRow(sid, self.meta[sid].get("name", sid), s.get("enabled", True))
-            row.clicked.connect(self._select_step)
-            self.rows[sid] = row
-            hl.addWidget(row)
-        hl.addStretch(1)
+        self.steps_holder = holder
+        self.steps_layout = hl
         scroll.setWidget(holder)
         ll.addWidget(scroll, 1)
+        self._populate_steps()
 
         foot = QHBoxLayout()
         foot.setContentsMargins(2, 2, 2, 2)
@@ -268,6 +279,11 @@ class MainWindow(QMainWindow):
         self.opt_desc.setWordWrap(True)
         ol.addWidget(self.opt_title)
         ol.addWidget(self.opt_desc)
+        self.shared_note = QLabel("")
+        self.shared_note.setStyleSheet("color:#8a8a8a;font-size:11.5px;")
+        self.shared_note.setWordWrap(True)
+        self.shared_note.setVisible(False)
+        ol.addWidget(self.shared_note)
         self.form_holder = QWidget()
         self.form_layout = QFormLayout(self.form_holder)
         self.form_layout.setContentsMargins(0, 6, 0, 0)
@@ -319,6 +335,26 @@ class MainWindow(QMainWindow):
         act.addWidget(self.btn_main)
         rl.addLayout(act)
 
+    def _populate_steps(self):
+        """按当前 flow 重建左侧步骤列表。"""
+        lay = self.steps_layout
+        while lay.count():
+            item = lay.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        self.rows = {}
+        for s in self.flow.get("steps", []):
+            sid = s["id"]
+            meta = self.meta.get(sid) or {"id": sid, "name": sid, "desc": "", "fields": []}
+            row = StepRow(sid, meta.get("name", sid), s.get("enabled", True))
+            row.clicked.connect(self._select_step)
+            self.rows[sid] = row
+            lay.addWidget(row)
+        lay.addStretch(1)
+        self._refresh_count()
+
     def _refresh_count(self):
         n = sum(1 for s in self.flow["steps"] if s.get("enabled", True))
         self.count_lbl.setText(f"{n}/{len(self.step_ids)} 启用")
@@ -330,7 +366,7 @@ class MainWindow(QMainWindow):
         self.selected = sid
         for k, row in self.rows.items():
             row.select(k == sid)
-        meta = self.meta[sid]
+        meta = self.meta.get(sid) or {"id": sid, "name": sid, "desc": "", "fields": []}
         self.opt_title.setText(meta.get("name", sid))
         self.opt_desc.setText(meta.get("desc", ""))
         # 清空旧表单
@@ -338,7 +374,11 @@ class MainWindow(QMainWindow):
             self.form_layout.removeRow(0)
         self.editors = []
         params = self._params_of(sid)
+        has_shared = False
         for f in meta.get("fields", []):
+            if f.get("shared"):
+                has_shared = True
+                continue
             key = f["key"]
             val = params.get(key, f.get("default"))
             editor, kind = self._make_editor(sid, f, val)
@@ -351,19 +391,52 @@ class MainWindow(QMainWindow):
                 hint.setWordWrap(True)
                 self.form_layout.addRow(QLabel(""), hint)
             self.editors.append((key, editor, kind, f))
+        self.shared_note.setText(
+            "游戏包名 / ADB 路径 / ADB 端口 / MuMu 路径 等公用项已在右上角「⚙ 设置」里统一配置，此处自动读取。"
+        )
+        self.shared_note.setVisible(has_shared)
 
     def _params_of(self, sid):
+        common = load_common(self.config)
         out = {}
         for f in self.meta[sid].get("fields", []):
-            out[f["key"]] = f.get("default")
+            sv = resolve_shared(common, f)
+            out[f["key"]] = sv if sv is not None else f.get("default")
         out.update(self.config.get(sid, {}))
+        return out
+
+    def _field_options(self, f):
+        """下拉框选项：优先 fields[].options；否则从 options_file（如 fgo_common/stages.json）读取。"""
+        if f.get("options"):
+            return list(f["options"])
+        src = f.get("options_file")
+        if not src:
+            return []
+        try:
+            doc = load_json(ROOT / src)
+        except Exception as e:
+            self.append_log(f"读取下拉选项文件失败 {src}: {e}", "err")
+            return []
+        items = doc.get("stages", doc) if isinstance(doc, dict) else doc
+        out = []
+        if isinstance(items, list):
+            for it in items:
+                if isinstance(it, dict):
+                    name = it.get("name")
+                    if name:
+                        out.append(name)
+                elif isinstance(it, str):
+                    out.append(it)
         return out
 
     def _make_editor(self, sid, f, val):
         key = f["key"]
         if f.get("type") == "select":
             cb = QComboBox()
-            cb.addItems([str(o) for o in f.get("options", [])])
+            opts = [str(o) for o in self._field_options(f)]
+            cb.addItems(opts)
+            if val is None and opts:
+                val = opts[0]
             i = cb.findText(str(val))
             if i >= 0:
                 cb.setCurrentIndex(i)
@@ -401,25 +474,55 @@ class MainWindow(QMainWindow):
             self.append_log(f"保存 config.json 失败: {e}", "err")
 
     def _on_toggle(self, sid, on):
+        # 搓苹果 / 刷关卡互斥：勾上一个就取消另一个
+        if on and sid in EXCLUSIVE:
+            for other in EXCLUSIVE:
+                if other != sid and other in self.rows and self.rows[other].check.isChecked():
+                    self.rows[other].check.blockSignals(True)
+                    self.rows[other].check.setChecked(False)
+                    self.rows[other].check.blockSignals(False)
+        # 把当前所有勾选状态写回 flow.json（下次打开记住上次选择）
+        states = {k: row.check.isChecked() for k, row in self.rows.items()}
         for s in self.flow["steps"]:
-            if s["id"] == sid:
-                s["enabled"] = bool(on)
+            s["enabled"] = bool(states.get(s["id"], s.get("enabled", True)))
         try:
-            # 重新读盘后只改这一个开关，避免把别处新增的 flow 覆盖掉
             doc = load_json(FLOW_PATH)
             flow = doc.get("flows", {}).get(self.flow_id, {})
             for s in flow.get("steps", []):
-                if s.get("id") == sid:
-                    s["enabled"] = bool(on)
-                    break
+                if s.get("id") in states:
+                    s["enabled"] = bool(states[s["id"]])
             save_json(FLOW_PATH, doc)
+            self.flow_doc = doc
         except Exception as e:
             self.append_log(f"保存 flow.json 失败: {e}", "err")
         self._refresh_count()
 
     def _set_all(self, on):
-        for row in self.rows.values():
-            row.check.setChecked(on)
+        for sid, row in self.rows.items():
+            row.check.blockSignals(True)
+            # 全选时 FGO 两项仍默认搓苹果（互斥）
+            row.check.setChecked(bool(on) and sid != "fgo_stage")
+            row.check.blockSignals(False)
+        self._on_toggle(None, False)
+
+    # ---------------------------------------------------------------- 设置（公用参数）
+    def _open_settings(self):
+        if self._running:
+            self.append_log("运行中不能修改设置，先停止流程。", "warn")
+            return
+        dlg = SettingsDialog(self, self.config)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        try:
+            doc = load_json(CONFIG_PATH)
+            doc["common"] = dlg.result_common
+            save_json(CONFIG_PATH, doc)
+            self.config = doc
+            self.append_log("设置已保存：公用参数已更新", "ok")
+            if self.selected:
+                self._select_step(self.selected)
+        except Exception as e:
+            self.append_log(f"保存 config.json 失败: {e}", "err")
 
     # ---------------------------------------------------------------- 日志
     def append_log(self, msg, level="info", prefix=None):
@@ -443,6 +546,7 @@ class MainWindow(QMainWindow):
 
     def _set_running(self, on):
         self._running = on
+        self.btn_settings.setEnabled(not on)
         self.btn_main.setText("停止" if on else "开始执行")
         self.btn_main.setProperty("running", "true" if on else "false")
         self.btn_main.style().unpolish(self.btn_main)
@@ -638,6 +742,91 @@ class MainWindow(QMainWindow):
         e.accept()
 
 
+class SettingsDialog(QDialog):
+    """设置：配置多个步骤共用的参数（写入 config.json 的 common 段）。"""
+
+    def __init__(self, parent, config_doc):
+        super().__init__(parent)
+        self.setWindowTitle("设置 · 公用参数")
+        self.result_common = None
+        common = load_common(config_doc)
+        lay = QVBoxLayout(self)
+        lay.setSpacing(10)
+        tip = QLabel("下面这些参数被多个步骤共用（FGO 三个步骤、明日方舟、MuMu 启停），只在这里填一次，各步骤会自动读取。")
+        tip.setStyleSheet("color:#616161;font-size:12px;")
+        tip.setWordWrap(True)
+        lay.addWidget(tip)
+        form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        form.setSpacing(8)
+        self.edits = {}
+        for key, label, typ, hint in SHARED_FIELDS:
+            ed = QLineEdit("" if common.get(key) is None else str(common.get(key)))
+            lbl = QLabel(label)
+            lbl.setObjectName("formLabel")
+            form.addRow(lbl, ed)
+            if hint:
+                h = QLabel(hint)
+                h.setStyleSheet("color:#8a8a8a;font-size:11.5px;")
+                h.setWordWrap(False)
+                h.setToolTip(hint)
+                form.addRow(QLabel(""), h)
+            self.edits[key] = (ed, typ, label)
+        lay.addLayout(form)
+        btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        btns.button(QDialogButtonBox.Ok).setText("保存")
+        btns.button(QDialogButtonBox.Cancel).setText("取消")
+        btns.accepted.connect(self._on_accept)
+        btns.rejected.connect(self.reject)
+        lay.addWidget(btns)
+        self.resize(740, 430)
+
+    def _on_accept(self):
+        common = {}
+        for key, (ed, typ, label) in self.edits.items():
+            text = ed.text().strip()
+            if typ == "number":
+                try:
+                    text = int(float(text))
+                except ValueError:
+                    QMessageBox.warning(self, "设置", f"「{label}」需要填数字。")
+                    ed.setFocus()
+                    return
+            common[key] = text
+        self.result_common = common
+        self.accept()
+
+
+def _bring_to_front(w):
+    """启动后把窗口置顶亮一下再取消置顶，免得被别的窗口挡住、让人以为没打开。"""
+    def _top():
+        w.raise_()
+        w.activateWindow()
+        try:
+            import ctypes
+
+            h = int(w.winId())
+            u = ctypes.windll.user32
+            u.ShowWindow(h, 9)  # SW_RESTORE
+            u.SetWindowPos(h, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # TOPMOST
+            u.SetForegroundWindow(h)
+            u.SetFocus(h)
+
+            def _untop():
+                try:
+                    u.SetForegroundWindow(h)
+                    u.SetWindowPos(h, -2, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # NOTOPMOST
+                except Exception:
+                    pass
+
+            QTimer.singleShot(1200, _untop)
+        except Exception:
+            pass
+
+    QTimer.singleShot(0, _top)
+
+
 def _activate_existing():
     """已有实例在跑时，把它的窗口带到前台并返回 True。"""
     try:
@@ -665,6 +854,7 @@ def main():
     app.setFont(f)
     w = MainWindow()
     w.show()
+    _bring_to_front(w)
     code = app.exec()
     lock.unlock()
     sys.exit(code)

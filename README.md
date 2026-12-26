@@ -1,13 +1,13 @@
-# DailyAuto · 游戏日常一键助手 v0.1
+# DailyAuto · 游戏日常一键助手 v0.2
 
 Windows 桌面小工具（PySide6 图形界面）：点一下「开始执行」，按顺序自动完成三款游戏的每日任务，全程无需盯着。
 
 ```
-启动 MuMu → FGO 搓苹果 → 明日方舟 + MAA → 关闭 MuMu → 启动终末地 → MAAEnd 全套日常 → 收尾清理
+流程：启动 MuMu → FGO 启动到主界面 →（FGO 搓苹果 / FGO 刷关卡 二选一）→ 明日方舟 + MAA → 关闭 MuMu → 启动终末地 → MAAEnd 全套日常 → 收尾清理
 ```
 
-实测一整轮 **47 分钟 ~ 1 小时 45 分钟**（2026-12-26 实测 47 分钟，其中 MAA 约 13~18 分钟、MaaEnd 约 30~68 分钟，取决于当日任务耗时），跑完后无残留进程。
-本项目只包含「编排 + 点击 + 识别」的胶水代码，不包含游戏本体，也不包含 MAA / MaaEnd 本身。
+实测一整轮 **47 分钟 ~ 1 小时 45 分钟**（2026-12-26 实测 47 分钟，其中 MAA 约 13~18 分钟、MaaEnd 约 30~68 分钟；刷关卡流程另加 BBC 刷本次数，可能更久）。跑完后无残留进程。
+本项目只包含「编排 + 点击 + 识别」的胶水代码，不包含游戏本体，也不包含 MAA / MaaEnd / BBchannel 本身。
 
 > 仅供个人学习自用。使用自动化脚本存在账号风险，请自行评估。
 
@@ -15,17 +15,23 @@ Windows 桌面小工具（PySide6 图形界面）：点一下「开始执行」�
 
 ## 1. 流程一览
 
+界面只有一条「每日全套」流程（`flow.json` 的 `daily`）。FGO 的「搓苹果」和「刷关卡」都是步骤列表里的步骤，**互斥二选一**：默认勾选搓苹果，点勾刷关卡会自动取消搓苹果（反之亦然），选择会写回 `flow.json`，下次打开记住上次的选择。无界面 `run_all.bat` 也按保存的勾选跑。
+
+步骤一览（3a / 3b 二选一）：
+
 | # | 步骤 id | 做什么 | 成功判定 | 实测耗时 |
 |---|---------|--------|----------|----------|
 | 1 | `mumu_start` | 用 MuMuManager 启动 MuMu 实例 1，等 Android 启动完成、ADB 端口就绪 | `getprop sys.boot_completed=1` 且能 adb shell | 5~70s（冷启动更久） |
-| 2 | `fgo_apple` | 启动 FGO（官服/渠道服均可，包名走配置）→ 关各类弹窗 → 主界面点体力加号 → 兑换青铜树苗 → 加号拉满 → 交换 → 关闭成功提示 → 关闭 FGO | 走到节点 `完成_关闭FGO`；体力不足(AP<40)走 `步骤_检查体力不足` → 标记 **skipped** 跳过 | 10~80s |
-| 3 | `ark_maa` | 清残留 adb → 启动 MAA → 等窗口就绪且自检完成 → 点「Link Start!」→ 等全部任务完成 → 关 MAA、强停方舟 | MAA 日志出现「任务已全部完成！」 | 13~18 分钟 |
-| 4 | `mumu_stop` | 关闭 MuMu 实例，为终末地让出屏幕/内存 | 实例完全退出 | ~5s |
-| 5 | `endfield_launch` | 启动鹰角启动器 → 点右下角「开始游戏」→ 等终末地窗口 → 等 Loading → 标题画面点屏幕中心进入游戏 | 主窗口出现并点击完成 | ~90s |
-| 6 | `maaend_run` | 启动 MaaEnd → 找主窗、等 5s 后置顶 → 点底部「开始任务」→ 等 16 个任务全部完成 | MaaEnd 日志出现 `tasks-completed` | 30~68 分钟 |
-| 7 | `cleanup` | 结束 MaaEnd / go-service / cpp-algo / Endfield / Games / GamesPerf / PlatformProcess 残留进程 | 列表内进程全部不存在 | ~15s |
+| 2 | `fgo_start` | 启动 FGO（官服/渠道服由包名决定）→ 关各类弹窗 → 停在前台主界面（**不关游戏**） | 走到节点 `到达主界面` | 60~85s |
+| 3a | `fgo_apple`（默认勾选） | 从主界面开始：点体力加号 → 兑换青铜树苗 → 加号拉满 → 交换 → 关成功提示 → **关闭 FGO** | 走到 `完成_关闭FGO`；体力不足(AP<40)走 `步骤_检查体力不足` → 标记 **skipped** | 10~20s（不含启动） |
+| 3b | `fgo_stage` | 从主界面开始：滑出「冠位戴冠战」→ 职阶页选剑士 → 关卡列表找目标关卡 → 点关卡 → 确认弹窗点「任务开始」→ 启动 BBchannel 并点「开始」→ 等「脚本停止！」弹窗 → **关闭 BBC 与 FGO** | 见 5.4 | 导航 ~30s + BBC 刷本（视配置的次数与等助战时间，可能很久） |
+| 4 | `ark_maa` | 清残留 adb → 启动 MAA → 等窗口就绪且自检完成 → 点「Link Start!」→ 等全部任务完成 → 关 MAA、强停方舟 | MAA 日志出现「任务已全部完成！」 | 13~18 分钟 |
+| 5 | `mumu_stop` | 关闭 MuMu 实例，为终末地让出屏幕/内存 | 实例完全退出 | ~5s |
+| 6 | `endfield_launch` | 启动鹰角启动器 → 点右下角「开始游戏」→ 等终末地窗口 → 等 Loading → 标题画面点屏幕中心进入游戏 | 主窗口出现并点击完成 | ~90s |
+| 7 | `maaend_run` | 启动 MaaEnd → 找主窗、等 5s 后置顶 → 点底部「开始任务」→ 等 16 个任务全部完成 | MaaEnd 日志出现 `tasks-completed` | 30~68 分钟 |
+| 8 | `cleanup` | 结束 MaaEnd / go-service / cpp-algo / Endfield / Games / GamesPerf / PlatformProcess 残留进程 | 列表内进程全部不存在 | ~15s |
 
-其中 `fgo_apple` 是独立封装的模块（`modules/fgo_apple/`），以后想单独分享「FGO 搓苹果」也只需拷走这个目录。
+三个 FGO 步骤共用 `fgo_common/`（一套 MaaFramework pipeline 与模板图）与 `fgo_kit.py`（公共运行时）。
 
 ---
 
@@ -36,19 +42,20 @@ Windows 桌面小工具（PySide6 图形界面）：点一下「开始执行」�
 - **Python 依赖**：见 `requirements.txt`
 - **模拟器**：MuMu 模拟器 12
   - 实例索引 **1**，分辨率 **1920×1080**（FGO 识别 pipeline 按长边 1280 缩放的 1280×720 画面制作）
-  - ADB 端口：由 MuMu 自动分配（本机为 16416，`config.json` 中可改）
+  - ADB 端口：由 MuMu 自动分配（本机为 16416，界面右上角「⚙ 设置」里可改）
 - **游戏**（都需已登录、已有日常进度）：
   - FGO：**官服（B 服）** 包名 `com.bilibili.fatego`，或 **vivo 渠道服** 包名 `com.bilibili.fgo.vivo`
-    - 在 `config.json` → `fgo_apple.package` 填对应包名即可（运行时会覆盖 pipeline 里的启动/关闭节点，不用改 pipeline JSON）
-    - 本机默认填的是 vivo 渠道服；给官服好友用就改成 `com.bilibili.fatego`
+    - 统一在界面右上角「⚙ 设置」→「FGO 游戏包名」填一次，FGO 三个步骤自动共用（运行时会自动覆盖全部 StartApp/StopApp 节点，不用改 pipeline JSON）
+    - 本机默认填的是 vivo 渠道服；官服好友改成 `com.bilibili.fatego` 即可
   - 明日方舟（官服），包名 `com.hypergryph.arknights`
   - 终末地（通过鹰角启动器启动）
 - **外部工具**（自行安装，路径写进 `config.json`）：
   - **MAA** v4.24.0：已在 MAA 里配好 MuMu 连接（「MuMu 模拟器 (16416) - 官服」）和要跑的日常任务队列
   - **MaaEnd** v3.2.0（自更新至 v3.7.0）：已配好 Win32-Front 截图方式与终末地「全套日常」预设；**需要管理员权限运行**
+  - **BBchannel**（仅刷关卡流程）：本机在 `D:\ceshi\BBchannel\`，`bbc_exe` 指向 `dist\BBchannel64\BBchannel.exe`（或 `启动.cmd`），`bbc_cwd` 必须是 BBchannel 根目录（否则读不到 `scripts_settings.json`）；BBC 里预先配好要刷的关卡脚本、助战、次数（对应标签页 简中服）
   - 鹰角启动器：`Launcher.exe`（本机在 `D:\三角\Hypergryph Launcher\`）
 
-> 所有本机专属路径都在 `config.json` 里（用户名、盘符、安装目录），换机器后请先在界面右侧改好。
+> 多个步骤共用的路径 / 包名 / 端口（FGO 包名、ADB 路径、ADB 端口、MuMuManager 路径、实例索引）统一放在 `config.json` 的 `common` 段，在界面右上角「⚙ 设置」里填一次即可；各步骤独有的参数（如关卡、BBC 路径、MAA 路径）在对应步骤的右侧面板里改。
 
 ---
 
@@ -69,24 +76,27 @@ py -3.13 -m venv .venv
 其他启动方式：
 
 - `run_app.bat`：直接启动图形界面（若当前不是管理员，MaaEnd 那步可能弹 UAC 或失败）；
-- `run_all.bat`：无界面在命令行跑一遍完整流程（调试用）。
+- `run_all.bat`：无界面在命令行跑一遍当前默认流程（调试用）。
 
 ---
 
 ## 4. 使用
 
-图形界面分三块：
+图形界面分几块：
 
-- **左侧步骤列表**：显示每一步状态徽标（待执行 / 执行中 / 完成 / 跳过 / 失败）。每步前面的勾选框控制是否启用（写回 `flow.json`）。
-- **右侧上方**：选中步骤的说明与参数表单，改动即时写回 `config.json`。
-- **右侧下方 + 底部**：实时日志、状态与「开始执行 / 停止」按钮。停止会立刻中断当前步骤（FGO 会顺带关闭游戏收尾）。
+- **顶栏右侧「⚙ 设置」**：统一配置公用参数 —— FGO 游戏包名、ADB 路径、ADB 端口、MuMuManager 路径、MuMu 实例索引；保存到 `config.json` 的 `common` 段，FGO / 明日方舟 / MuMu 启停等步骤自动读取（步骤面板里不再重复显示这些项）。
+- **左侧步骤列表**：显示每一步状态徽标（待执行 / 执行中 / 完成 / 跳过 / 失败）。每步前面的勾选框控制是否启用；**「FGO 每日搓苹果」与「FGO 刷关卡（BBC）」互斥**（勾上一个自动取消另一个），选择即时写回 `flow.json`，下次打开记住上次的选择。默认勾选搓苹果。全选时 FGO 两项仍保持搓苹果。
+- **右侧上方**：选中步骤的说明与参数表单，改动即时写回 `config.json`。`fgo_stage` 的「指定关卡」是一个下拉框，选项来自 `fgo_common/stages.json`。
+- **右侧下方 + 底部**：实时日志、状态与「开始执行 / 停止」按钮。停止会立刻中断当前步骤（FGO 会顺带关闭游戏收尾；BBC 等待中也会关掉 BBC 与 FGO）。
+- 双击启动后窗口会先置顶约 1 秒再取消置顶，不会缩在别的窗口后面让人以为没打开；已有实例在跑时再次启动会把原窗口带到前台。
 
 命令行也可以直接跑：
 
 ```bat
-.venv\Scripts\python.exe orchestrator.py                 :: 跑默认流程 daily
-.venv\Scripts\python.exe orchestrator.py --flow daily    :: 指定流程
-.venv\Scripts\python.exe orchestrator.py --list          :: 列出所有流程与步骤
+.venv\Scripts\python.exe orchestrator.py                      :: 跑默认流程（daily，按 flow.json 里保存的勾选）
+.venv\Scripts\python.exe orchestrator.py --flow daily          :: 同上（勾了刷关卡就跑刷关卡）
+.venv\Scripts\python.exe orchestrator.py --flow selftest       :: 只跑收尾
+.venv\Scripts\python.exe orchestrator.py --list                :: 列出所有流程与步骤
 ```
 
 每次运行的日志会追加保存在 `logs\YYYY-MM-DD.log`（含每步耗时、经过节点、失败原因）。
@@ -98,43 +108,75 @@ py -3.13 -m venv .venv
 ### 5.1 `mumu_start`
 - 用 `MuMuManager.exe info -v 1` / `control -v 1 launch` 启动实例，轮询 Android `sys.boot_completed` 与 ADB 端口。
 - 若残留的 `MuMuNxMain.exe` 导致 launch 返回 0 但实例没起来，会自动杀掉残留进程重新 launch（25s 未起来才触发）。
-- 参数：`manager`（MuMuManager 路径）、`index`（实例索引）、`port`（ADB 端口，仅校验用）、`timeout`。
+- 参数：`manager` / `index` / `port` 来自「⚙ 设置」的公用项（`port` 仅校验用），`timeout` 在步骤面板里改。
 
-### 5.2 `fgo_apple`（MaaFramework Pipeline）
-- 识别与点击由 MaaFw（`maafw` 管线）完成，资源在 `modules/fgo_apple/resource/`：
-  - `image/`：模板截图（关闭按钮、加号、树苗、交换、行动力不足提示等 16 张）
-  - `pipeline/fgo_apple.json`：节点流程
-- 主干节点：`FGO_搓苹果`(StartApp) → 若干 `[JumpBack]` 弹窗处理器（`步骤_引导点击`、`步骤_关闭vivo弹窗`、`步骤_点击开始更新`、`步骤_领取关闭弹窗`、`步骤_关闭右上角弹窗`、`步骤_点击屏幕开始`）→ `步骤_进入主界面点加号` → `步骤_点击兑换树苗` → `步骤_检查体力不足`（AP<40 时 StopApp 并返回 skipped）→ `步骤_点击加号箭头` → `步骤_点击交换` → `步骤_关闭成功提示` → `完成_关闭FGO`。任何节点超时都会落到 `失败_关闭FGO`。
-- **通用弹窗处理**：「有就点掉、没有就跳过」，靠 `[JumpBack]` 挂在各节点 `next` 头部：
-  - `步骤_领取关闭弹窗`：识别底部「关闭」按钮（模板 `gift_close.png` / `ok_btn.png` / `fp_close.png`），用于友情点数弹窗、礼物弹窗、兑换成功弹窗等；
+### 5.2 FGO 公共部分：`fgo_common/` + `fgo_kit.py` + `fgo_start`
+- 资源统一在 `fgo_common/resource/`：
+  - `image/`：模板图（FGO 弹窗/按钮 + 关卡导航模板）
+  - `pipeline/`：`common.json`（通用弹窗处理 + `失败_关闭FGO`）、`start.json`（启动到主界面）、`apple.json`（搓苹果）、`stage_saber.json`（剑冠位战导航）
+- `fgo_kit.py`：
+  - `FgoSession.connect()`：初始化 maafw → 加载 `fgo_common/resource` bundle → 自动扫描全部 `StartApp` / `StopApp` 节点按 `package` 覆盖包名 → 连接 ADB（含重试与截图校验）；
+  - `FgoSession.run(entry)`：执行 pipeline 入口节点，支持中途停止（中断任务并关闭 FGO）；
+  - `FgoSession.close_app()`：`am force-stop` 关游戏（走同一个 controller，不另起 adb）；
+  - `clean_debug()`：每次运行前清空 `runtime/debug/vision`、`runtime/debug/on_error`、`maafw.log`；
+  - `load_stages()` / `stage_by_name()`：读取 `fgo_common/stages.json` 关卡注册表。
+- **`fgo_start`**（`modules/fgo_start/`）：入口 `FGO_启动`（StartApp）→ 若干 `[JumpBack]` 弹窗处理器（`步骤_引导点击`、`步骤_关闭vivo弹窗`、`步骤_点击开始更新`、`步骤_领取关闭弹窗`、`步骤_关闭右上角弹窗`、`步骤_点击屏幕开始`）→ `到达主界面`（识别左下角体力加号 `ap_plus.png`，ROI `[125,652,95,66]`）。成功即停，**不关游戏**；超时落到 `失败_关闭FGO`。参数：`package`、`entry`、`adb_path`、`address`。
+
+### 5.3 `fgo_apple`（搓苹果）
+- 入口是 `步骤_进入主界面入口`（假设已在前台主界面，由 `fgo_start` 负责；单独启用本步而没跑 `fgo_start` 会超时失败）：用 5 个模板（`ap_plus` + 4 个右上角 ×）全屏识别，遇到跨日「游戏公告」等弹窗会先走 `[JumpBack]步骤_关闭右上角弹窗` 点掉，再进入 `步骤_进入主界面点加号`。
+- 主干：`步骤_进入主界面点加号` → `步骤_点击兑换树苗` → `步骤_检查体力不足`（AP<40 时 StopApp 并返回 skipped）→ `步骤_点击加号箭头` → `步骤_点击交换` → `步骤_关闭成功提示` → `完成_关闭FGO`。任何节点超时都会落到 `失败_关闭FGO`。
+- **判定顺序很重要**：各节点 `next` 里「正向节点」排在 `[JumpBack]` 弹窗处理器**前面**。否则 `fp_close.png`（白底圆角「关闭」按钮）会先匹配到「行动力回复」面板自带的「关闭」而把面板关掉，陷入 点加号→面板开了又关 的死循环（实测踩过；另有朋友在旧版踩到 `领取关闭弹窗` 排最前的同款坑，已修复）。同时 `fp_close` 的阈值从 0.85 提到 **0.9**（实测真弹窗 0.99+，行动力面板约 0.81~0.90）。
+- **通用弹窗处理**：「有就点掉、没有就跳过」，靠 `[JumpBack]` 挂在各节点 `next`：
+  - `步骤_领取关闭弹窗`：识别底部「关闭」按钮（`gift_close.png` / `ok_btn.png` / `fp_close.png`，阈值 0.8 / 0.8 / 0.9），用于友情点数弹窗、礼物弹窗、兑换成功提示等；
   - `步骤_关闭右上角弹窗`：识别右上角「×」（`x_box_1.png` / `x_box_2.png` / `x_announce.png` / `x_tips.png`），用于公告、活动提示。
-- **新增弹窗模板的方法**（弹窗不一定出现，没被识别时该步超时失败并会在 `runtime\debug\on_error\` 和 `runtime\debug\vision\` 留下截图）：
-  1. 打开最新失败截图，裁下弹窗上的按钮（如「关闭」「×」），保存为 `resource/image/xxx.png`；
-  2. 把文件名加到 `pipeline/fgo_apple.json` 对应节点的 `template` 数组，并在 `threshold` 数组追加阈值（一般 0.8~0.85）。
-- 参数：`skip_low_ap`（自动跳过 / 直接判失败）、`package`（vivo 渠道服 `com.bilibili.fgo.vivo` / 官服 `com.bilibili.fatego`，运行时通过 `Resource.override_pipeline` 写进 `FGO_搓苹果`、`步骤_检查体力不足`、`完成_关闭FGO`、`失败_关闭FGO` 四个节点）、`entry`、`adb_path`、`address`、`timeout`。
-- **官服适配说明**：模板图（关闭按钮、公告 ×、加号、树苗、交换等）截自 vivo 渠道服，官服游戏内 UI 基本一致；`步骤_关闭vivo弹窗`（`x_vivo.png`）在官服只是不会命中、无副作用。若官服启动时有不同的 B 站登录/公告/实名弹窗挡住画面，按 5.2 从 `on_error` 截图补一张按钮图即可。
-- 调试现场：`modules/fgo_apple/runtime/debug/`（`vision/` 每次识别一张图、`on_error/` 失败全屏图、`maafw.log`）。**每次开跑前会自动清空上一轮的全部调试图片与 `maafw.log`**，只保留最近一轮现场，不会无限增长。
+- 参数：`skip_low_ap`（自动跳过 / 直接判失败）、`entry`（默认 `步骤_进入主界面入口`，会先顺手点掉跨日公告等弹窗再进主流程）；`package` / `adb_path` / `address` 来自「⚙ 设置」。
+- **新增弹窗模板的方法**：打开最新失败截图（`modules/<步骤>/runtime/debug/on_error/` 或 `vision/`），裁下按钮存为 `fgo_common/resource/image/xxx.png`，把文件名加到对应节点 `template` 数组并在 `threshold` 追加阈值（一般 0.8~0.85）。
 
-### 5.3 `ark_maa`
+### 5.4 `fgo_stage`（刷关卡 + BBchannel）
+- **指定关卡**：下拉框读自 `fgo_common/stages.json` 的 `stages[].name`，每条记录包含：
+  ```json
+  { "id": "saber_grand_duel", "name": "剑冠位战",
+    "desc": "…说明…", "entry": "步骤_主界面_开始",
+    "confirm_node": "步骤_关卡确认弹窗", "goal_node": "完成_进入关卡",
+    "ok_texts": ["已完成", "疑似缺少关卡刷本所需道具"] }
+  ```
+  当前只有「剑冠位战」：主界面滑出「冠位戴冠战」横幅 → 点进职阶页 → 选剑士（剑冠位战）→ 挑战 → 关卡列表下拉找到「冠位钻研战〔剑士〕」→ 点关卡 → 确认弹窗 → 「任务开始」→ 进入助战选择界面（之后交给 BBC）。
+- **pipeline 节点**（`fgo_common/resource/pipeline/stage_saber.json`，坐标均为 1280×720 画面）：
+  1. `步骤_主界面_开始`（5 模板全屏识别：主界面体力加号 + 4 个右上角 ×；遇到跨日「游戏公告」等弹窗先 `[JumpBack]步骤_关闭右上角弹窗` 点掉）→ 有横幅就点（`步骤_寻找冠位戴冠战横幅`），没有就上滑（`步骤_主界面_滑动找横幅`，最多 6 次）直到横幅出现；
+  2. `步骤_职阶_判断剑士`（在左侧中段 ROI 识别「冠位戴冠战 剑士」卡片，命中后**等 `pre_delay` 2.8s 过场动画**再点「挑战」固定坐标）；没选中就 `步骤_职阶_点向上箭头`（自循环，每次 0.9s，最多 18 次；列表会循环，剑士总能点到）；
+  3. `步骤_关卡列表_点击关卡`（识别关卡名 `quest_name_saber.png`，阈值 0.86 确保完整露出才点）／ `步骤_关卡列表_下拉`（同一模板低阈值 0.65 作为「在列表页但行未露全」的锚点，手指下滑拉列表）；
+  4. `步骤_关卡确认弹窗`（识别「取消」按钮 `btn_cancel.png`，AP 够不够都存在）→ `步骤_点击任务开始`（识别「任务开始」按钮 `btn_quest_start.png`；AP<40 时这里会变成「回复AP」按钮，匹配不到 → 超时失败）；**「仅验证选关」模式会把该节点 `next` 覆盖为空，走到确认弹窗就结束（不耗体力、不点任务开始）**；
+  5. `完成_进入关卡`：识别右上角「助战选择」标题 `support_title.png`。
+- **BBC 阶段**（`modules/fgo_stage/run.py`）：
+  1. 若有残留 `BBchannel.exe` 先结束；`Popen(bbc_exe, cwd=bbc_cwd)` 启动（支持 exe 或 `.cmd`）；
+  2. 按 pid 找窗口：BBC 主窗口可能比「免责声明！」(#32770) 先出现，所以主窗出现后还会继续观察 2.5s，发现免责声明就点「确定」（鼠标点不到时改发 `BM_CLICK`）；**不点免责声明的确定，BBC 不会响应「开始」**。若出现其他 `#32770` 异常弹窗（如自动连接失败）直接报错退出；
+  3. `_ensure_onscreen`：BBC 会记住上次窗口位置，可能跑到 2560×1600@150% 屏幕外，先挪回屏幕内；再置顶（不用会点标题栏兜底的 `winutil.activate`，鼠标被 MuMu 锁住时会误点游戏）→ 截窗口图 NCC 匹配 `assets/bbc_start_btn.png` 找圆形「开始」按钮（失败退回窗口比例 0.487, 0.887）→ 点击（`_safe_click`：`SetCursorPos` 失效时改给窗口 `PostMessage` 鼠标消息）→ 对比点击前后窗口截图 diff，没变化就换方式重试；
+  4. **等待完成**：每 5s 只 `EnumWindows` 查是否有标题含「脚本停止」的对话框（不截图），每 60s 打一条进度日志；命中后读取弹窗正文，含 `stages.json` 里 `ok_texts` 任意片段即算成功（默认含「已完成」；剑冠位战另有「疑似缺少关卡刷本所需道具」—— 冠位战靠道具/次数，次数耗尽时 BBC 就弹这句，属正常收尾；`用户退出` 等算失败）；超时默认 3 小时；BBC 进程/窗口提前消失也会判失败；
+  5. 收尾：`taskkill /F /T` 关 BBC → 用 maafw controller `am force-stop` 关 FGO。失败或用户停止时同样会关 BBC 与 FGO。
+- 参数：`stage`（下拉框）、`confirm_mode`（`等待 BBC 完成` / `仅验证选关`）、`bbc_exe`、`bbc_cwd`、`timeout`（等待 BBC 完成超时，秒）；`package` / `adb_path` / `address` 来自「⚙ 设置」。
+- **以后新增关卡**：在 `fgo_common/stages.json` 加一条记录 → 在 `fgo_common/resource/pipeline/` 新增该关卡的节点 JSON（或复用现有节点，只改 `entry`）→ 在 `fgo_common/resource/image/` 放对应模板图。界面下拉框会自动出现新关卡名。
+- **实测记录**：2026-12-27 00:39–00:46 完整跑通 `fgo_start → fgo_stage`（导航 19.5s + BBC 340s，终态弹窗「页面0任务结束！／疑似缺少关卡刷本所需道具，如白纸本次数等。」判 done），BBC 与 FGO 均已关闭。
+
+### 5.5 `ark_maa`
 - 先清掉残留 `adb.exe`（避免和 MAA 自带的 adb 版本打架），再启动 `MAA.exe`。
 - 按标题前缀 `MAA` 找主窗口 → 等窗口尺寸稳定并恢复显示 → **等 MAA 启动自检释放 `InterruptLock`**（读 `debug/gui.log` 出现 `InterruptLock: depth=0`，启动后约 7~10 秒；这期间点击会被 MAA 忽略）→ 按比例坐标点「Link Start!」。
 - 点击后轮询 `gui.log`：18 秒仍无「开始任务」反应会重新置顶再点一次（最多 4 次）；确认开始后持续监控日志直到「任务已全部完成！」。
 - 收尾：关闭 MAA 进程 → `adb shell am force-stop com.hypergryph.arknights` 强停方舟 → 清理 adb。
 - 参数：`exe`、`dir`、`gui_log`、`package`、`adb_path`、`address`、`timeout`（默认 2400s）、`link_btn_x/y`（Link Start 按钮在窗口内的比例坐标）、`confirm_mode`（`等待全部任务完成` 正式用；`仅验证开始任务` 仅用于联调：MAA 一开始任务就收尾）。
 
-### 5.4 `mumu_stop`
-- `MuMuManager.exe control -v 1 shutdown` 并确认实例完全退出。参数：`manager`、`index`、`timeout`。
+### 5.6 `mumu_stop`
+- `MuMuManager.exe control -v 1 shutdown` 并确认实例完全退出。参数：`timeout`（`manager` / `index` 来自「⚙ 设置」）。
 
-### 5.5 `endfield_launch`
+### 5.7 `endfield_launch`
 - **必须**经鹰角启动器启动（直接运行 `Endfield.exe` 会白屏）：启动 `Launcher.exe` → 等标题为「鹰角启动器」的窗口 → 按比例坐标点右下角「开始游戏」→ 等 `Endfield.exe` 主窗口出现 → 等 `title_wait` 秒（Loading）→ 在标题画面点屏幕中心进入游戏（`title_click=是` 时，最多点 2 次）。
 - 参数：`launcher`、`start_btn_x/y`、`title_wait`、`title_click`、`timeout`。
 
-### 5.6 `maaend_run`
+### 5.8 `maaend_run`
 - 启动 `MaaEnd.exe`（STARTUPINFO 方式；它自己会 `runas` 提权，所以建议整个程序以管理员运行避免 UAC）→ 按面积 ≥150000 找真正的主窗口（启动瞬间有 22×22 的辅助小窗）→ 等 5 秒让界面初始化 → 置顶窗口 → 按比例坐标点底部「开始任务」。
 - 监控 `<dir>/debug/` 下最新日志：出现任务提交/预任务记录视为已开始，持续等待直到出现 `tasks-completed`。
 - 参数：`exe`、`dir`、`start_btn_x/y`（默认 0.601 / 0.951）、`timeout`（默认 7200s）、`confirm_mode`（同上；`仅验证开始任务` 用于「点中开始任务就结束」的快速验证）。
 
-### 5.7 `cleanup`
+### 5.9 `cleanup`
 - 按 `config.json → cleanup.kill` 中的进程名列表逐个结束并复查。参数：`kill`（逗号分隔的进程名列表）。
 
 ---
@@ -143,11 +185,18 @@ py -3.13 -m venv .venv
 
 ```
 daily-auto/
-├─ app.py                 PySide6 桌面端（步骤列表 / 参数表单 / 实时日志 / 开始停止）
+├─ app.py                 PySide6 桌面端（⚙ 设置 / 步骤列表互斥勾选 / 参数表单 / 实时日志 / 开始停止 / 启动置顶）
 ├─ orchestrator.py        编排核心：按 flow.json 依次加载 modules/<id>/run.py；--events 输出 JSON 事件流给 GUI
+├─ common_config.py       公用设置（config.json 的 common 段：FGO 包名 / ADB 路径 / ADB 端口 / MuMuManager / 实例索引）
 ├─ winutil.py             Win32 窗口枚举 / 置顶 / 恢复 / 真实鼠标点击（ctypes，无第三方依赖）
-├─ config.json            各步骤参数（界面保存写回这里）
-├─ flow.json              流程定义：default + flows{daily, selftest}
+├─ fgo_kit.py             FGO 公共运行时（FgoSession、关卡注册表、包名覆盖、清理调试缓存）
+├─ fgo_common/
+│  ├─ stages.json         刷关卡注册表（GUI「指定关卡」下拉框的数据源）
+│  └─ resource/
+│     ├─ image/*.png      全部 FGO 模板图（弹窗按钮 + 关卡导航）
+│     └─ pipeline/        common.json / start.json / apple.json / stage_saber.json
+├─ config.json            公用参数（common 段，设置对话框写这里）+ 各步骤独有参数
+├─ flow.json              流程定义：default=daily + 步骤勾选状态（含互斥 FGO 项与上次选择）
 ├─ requirements.txt       Python 依赖
 ├─ run_app.bat            直接启动 GUI
 ├─ run_all.bat            命令行无界面跑默认流程
@@ -155,17 +204,15 @@ daily-auto/
 ├─ logs/                  每日运行日志（运行生成，不入库）
 └─ modules/
    ├─ mumu_start/  mumu_stop/  endfield_launch/  ark_maa/  maaend_run/  cleanup/
-   │    ├─ module.json    步骤名、说明、界面参数字段（key/label/type/options/default）
+   │    ├─ module.json    步骤名、说明、界面参数字段（key/label/type/options/options_file/default）
    │    └─ run.py         run(ctx) → ("done"|"skipped"|"failed", "摘要")，用 ctx.log/ctx.sleep/ctx.check_stop
-   └─ fgo_apple/
-        ├─ module.json
-        ├─ run.py
-        ├─ resource/image/*.png        模板图
-        ├─ resource/pipeline/fgo_apple.json  MaaFramework 管线
-        └─ runtime/                    运行产物（debug/日志/截图，运行生成，不入库）
+   ├─ fgo_start/          module.json + run.py（启动到主界面）
+   ├─ fgo_apple/          module.json + run.py（搓苹果）
+   └─ fgo_stage/          module.json + run.py（刷关卡 + BBC）+ assets/bbc_start_btn.png + runtime/
 ```
 
-想新增一个步骤：在 `modules/` 下新建文件夹，放 `module.json` + `run.py`，再到 `flow.json` 的 `daily.steps` 里加一行 `{ "id": "你的模块名", "enabled": true }` 即可，界面会自动出现。
+想新增一个步骤：在 `modules/` 下新建文件夹，放 `module.json` + `run.py`，再到 `flow.json` 需要它的 `steps` 里加一行 `{ "id": "你的模块名", "enabled": true }` 即可，界面会自动出现。
+字段类型 `select` 支持写死 `options`，也支持 `options_file`（如 `fgo_common/stages.json`，取每项的 `name`）。
 
 ---
 
@@ -173,28 +220,44 @@ daily-auto/
 
 1. **ADB 冲突**：不要用 MuMu 的 `shell\adb.exe` 去起 adb server，会和 MAA 自带的 `adb.exe` 版本打架（MAA 连模拟器全部退出码 5）。`ark_maa` 启动前会先清掉残留 `adb.exe`；平时尽量别手动留 adb 进程。
 2. **MAA 启动自检**：MAA 启动加载资源后有约 10 秒的 `InterruptLock: depth=1` 状态，期间所有点击被忽略且不记日志。`ark_maa` 已改为读 `gui.log` 等到 `depth=0` 再点，首次点击即命中。
-3. **MAA / MaaEnd 窗口必须可见**：不能最小化（最小化时窗口 rect 为 -32000，会点空）；点击依赖真实鼠标事件，所以**运行期间不要动键盘鼠标**。
+3. **MAA / MaaEnd / BBC 窗口必须可见**：不能最小化（最小化时窗口 rect 为 -32000，会点空）；点击依赖真实鼠标事件，所以**运行期间不要动键盘鼠标**。
 4. **MaaEnd 管理员权限**：`MaaEnd.exe` 自带 `runas` 提权，且预任务 `启动游戏（PC）` 需能创建子进程（不要放在沙箱/受限环境里跑）；用桌面快捷方式（计划任务、最高权限）启动可做到全程 0 次 UAC。
 5. **终末地**：只能经 `Launcher.exe` → 「开始游戏」进入，直接起 `Endfield.exe` 白屏；启动后全屏独占、Loading 十几秒到几十秒，标题画面需点一下屏幕才进游戏。
-6. **分辨率与缩放**：MuMu 必须 1920×1080；`endfield_launch` / `ark_maa` / `maaend_run` 的按钮坐标都是按窗口「比例」写的，针对 1920×1080、100% 显示缩放和默认窗口尺寸标定，改了窗口大小/DPI 缩放可能点偏（可在 `config.json` 改比例或 `start_btn_x/y`、`link_btn_x/y`）。
+6. **分辨率与缩放**：MuMu 必须 1920×1080；`endfield_launch` / `ark_maa` / `maaend_run` 的按钮坐标都是按窗口「比例」写的，针对 1920×1080、100% 显示缩放和默认窗口尺寸标定，改了窗口大小/DPI 缩放可能点偏（可在 `config.json` 改比例或 `start_btn_x/y`、`link_btn_x/y`）；BBC 的开始按钮优先用窗口截图做模板匹配，不依赖固定比例。
 7. **调度器死锁坑（已修）**：从计划任务拉起的 GUI（`pythonw`）里用后台线程阻塞读 stdin 管道，同时主线程加载 numpy/OpenBLAS 的 DLL 会死锁。`orchestrator.py` 已改为 `PeekNamedPipe` 轮询读停止指令。
-8. **FGO 截图 ROI**：`resource/pipeline/fgo_apple.json` 中所有 `roi` 必须在 1280×720 内（越界 maafw 会直接判定未命中）；改模板/ROI 时注意。
-9. **FGO 官服/渠道服**：包名不同（官服 `com.bilibili.fatego`，vivo 渠道服 `com.bilibili.fgo.vivo`），`fgo_apple.package` 配置错会启动/关闭错应用或找不到游戏；pipeline 里的 `x_vivo.png` 弹窗模板只对 vivo 渠道服有效。
-10. **弹窗种类多**：FGO 的活动/首次登录/友情点数等弹窗文案各不相同，通用思路是「只认按钮、不认文字」，没有匹配到的弹窗模板就按 5.2 的流程补一张按钮图。
+8. **FGO 截图 ROI**：所有 pipeline 的 `roi` 必须在 1280×720 内（越界 maafw 会直接判定未命中）；关卡模板图也是从 1920×1080 截图缩放到 1280 比例裁剪的。
+9. **FGO 官服/渠道服**：包名不同（官服 `com.bilibili.fatego`，vivo 渠道服 `com.bilibili.fgo.vivo`），`fgo_start/fgo_apple/fgo_stage` 三处 `package` 要填一致；`x_vivo.png` 弹窗模板只对 vivo 渠道服有效。
+10. **FGO 过渡动画期间点击无效**：点横幅进职阶页有约 3s 的入场动画，期间点「挑战」会被吞掉（日志显示 Action 成功但页面没变）。`步骤_职阶_判断剑士` 已加 `pre_delay: 2800`；如果以后新增关卡也有类似过场，记得加 `pre_delay`。
+11. **刷关卡需要 AP ≥ 40**：AP 不足时确认弹窗的按钮会变成「回复AP」而不是「任务开始」，`步骤_点击任务开始` 匹配不到会超时失败（不会误点成回复 AP）。
+12. **fgo_apple 的弹窗判定顺序**：`next` 里正向节点必须排在 `[JumpBack]` 弹窗处理器前面，否则 `fp_close.png` 会把「行动力回复」面板的关闭按钮当成弹窗点掉（见 5.3）。
+13. **等 BBC 完成**：`fgo_stage` 每一步只查窗口标题，不截图；但等助战/打多把本身可能很久，超时默认 10800s，可按需要改 `timeout`。BBC 弹窗正文含 `stages.json` 的 `ok_texts`（默认「已完成」，剑冠位战另加「疑似缺少关卡刷本所需道具」）才算成功；「用户退出」等算失败（多半是 BBC 自己的设置/脚本问题）。
+14. **弹窗种类多**：FGO 的活动/首次登录/友情点数等弹窗文案各不相同，通用思路是「只认按钮、不认文字」，没有匹配到的弹窗模板按 5.3 的流程补一张按钮图。跨日（0 点后）登录会蹦「游戏公告」挡住主界面，`fgo_start`/`fgo_apple`/`fgo_stage` 的入口都带 `[JumpBack]步骤_关闭右上角弹窗` 处理。
+15. **MuMu 在前台会锁鼠标**：窗口化/前台 MuMu 捕获鼠标时 `SetCursorPos` 返回 0、光标不动，`mouse_event` 会点到别处。对 BBC 的点击统一走 `_safe_click`（检测光标没到位就 `PostMessage` 鼠标消息）/ `BM_CLICK`，不要用 `winutil.activate` 的点击兜底。
+16. **BBC 免责声明时序**：主窗口比免责声明弹窗先出现；不点确定，点「开始」不会真正开刷。代码已处理（主窗出现后观察 2.5s 持续点确定）。
+17. **运行期间别动鼠标键盘**：所有点击依赖真实鼠标（MuMu 窗口化 + 鼠标被占/被移动都可能点偏）。
 
 ---
 
 ## 8. 分享 / 分发
 
-- **直接发压缩包**：把仓库内容打包成 `DailyAuto-v0.1.zip`（不含 `.venv/`、`logs/`、`modules/fgo_apple/runtime/`），对方解压后按「安装」一节操作即可；也可以把整个文件夹丢给对方的 AI，让它读本 README 帮忙安装并改 `config.json` 里的路径。
-  - **官服（B 服）好友**：记得把 `config.json` → `fgo_apple.package` 改成 `com.bilibili.fatego`（vivo 渠道服保持默认的 `com.bilibili.fgo.vivo`）；
-  - 压缩包里的模板图截自 vivo 渠道服，官服首次运行若遇到未识别的新弹窗，按 5.2 从 `modules/fgo_apple/runtime/debug/on_error/` 的最新截图补模板。
+- **直接发压缩包**：把仓库内容打包（不含 `.venv/`、`logs/`、`modules/*/runtime/`），对方解压后按「安装」一节操作即可；也可以把整个文件夹丢给对方的 AI，让它读本 README 帮忙安装并改 `config.json` 里的路径。
+  - **官服（B 服）好友**：打开界面右上角「⚙ 设置」→「FGO 游戏包名」改成 `com.bilibili.fatego` 保存即可（FGO 三个步骤共用；vivo 渠道服保持默认）；
+  - 刷关卡流程还需对方自行安装 BBchannel 并把 `bbc_exe` / `bbc_cwd` 改成自己的路径、在 BBC 里配好脚本；
+  - 压缩包里的模板图截自 vivo 渠道服，官服首次运行若遇到未识别的新弹窗，按 5.3 从 `modules/<步骤>/runtime/debug/on_error/` 的最新截图补模板。
 - **GitHub**：<https://github.com/WRF-DOT/daily-auto>
 
 ---
 
 ## 9. 更新记录
 
+- **未发布 / v0.2（2026-12-27）**：FGO 拆出独立步骤 + 刷关卡 + 设置与交互改进
+  - 拆分为 `fgo_start`（启动到主界面）/ `fgo_apple`（搓苹果）/ `fgo_stage`（刷关卡 + BBC），公共代码抽到 `fgo_kit.py`、资源移到 `fgo_common/`；
+  - 包名覆盖改为自动扫描全部 `StartApp`/`StopApp` 节点；
+  - 新增 `fgo_stage` 模块：关卡下拉框（`fgo_common/stages.json`，当前「剑冠位战」）、关卡导航 pipeline、BBC 启动/点开始/等「脚本停止！」/收尾、`仅验证选关` 联调模式；剑冠位战 `ok_texts` 加入「疑似缺少关卡刷本所需道具」（次数耗尽属正常收尾）；真机全流程跑通（导航 19.5s + BBC 340s）；
+  - BBC 稳定性修复：免责声明时序（主窗先出现也要点确定）、`BM_CLICK` 兜底、窗口超出屏幕时挪回（`_ensure_onscreen`）、`_safe_click` 在 MuMu 锁鼠标时改投递窗口消息、点「开始」后对比窗口截图确认；
+  - 跨日「游戏公告」弹窗：`fgo_stage`/`fgo_apple` 入口（`步骤_进入主界面入口`）改为多模板全屏识别 + `[JumpBack]步骤_关闭右上角弹窗`；
+  - 修复 `fgo_apple` 中 `fp_close.png` 误关行动力面板导致死循环的问题（正向节点排到 `[JumpBack]` 前面，`fp_close` 阈值 0.85 → 0.9）；
+  - GUI 改版：去掉右上角流程下拉，搓苹果 / 刷关卡作为步骤在列表中互斥勾选（默认搓苹果，记忆上次选择写回 `flow.json`）；新增「⚙ 设置」对话框把 FGO 包名 / ADB 路径 / ADB 端口 / MuMuManager / 实例索引统一到 `config.json` 的 `common` 段供多个步骤共用（`common_config.py`）；启动时窗口先置顶约 1 秒。
 - **v0.1（2026-12-26）**：首个完整版本，真实全流程跑通（7 步共 2822s，耗时 47 分钟，无残留进程）。
   - FGO：补充友情点数弹窗的「关闭」按钮模板 `fp_close.png`（阈值 0.85，避免在行动力面板误触）；
   - 新增每次运行前自动清理 `runtime/debug/vision`、`runtime/debug/on_error` 与 `maafw.log` 的机制（此前单日累计 7200+ 张 / 约 540MB）；

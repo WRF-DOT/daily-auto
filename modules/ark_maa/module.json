@@ -3,12 +3,55 @@
   "name": "明日方舟 + MAA",
   "desc": "清掉残留 adb 后启动 MAA，点「Link Start!」交给 MAA 自己启动方舟并跑完队列全部任务（以日志「任务已全部完成！」为准），随后关闭 MAA 并强制停止方舟。",
   "fields": [
-    { "key": "exe", "label": "MAA.exe 路径", "type": "text", "default": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\MAA.exe" },
-    { "key": "gui_log", "label": "gui.log 路径", "type": "text", "default": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\debug\\gui.log" },
-    { "key": "package", "label": "游戏包名", "type": "text", "default": "com.hypergryph.arknights" },
-    { "key": "adb_path", "label": "ADB 路径（仅结束方舟用）", "type": "text", "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe" },
-    { "key": "address", "label": "ADB 地址", "type": "text", "default": "127.0.0.1:16416" },
-    { "key": "timeout", "label": "等待全部任务完成超时(秒)", "type": "number", "default": 2400, "hint": "实测约 18 分钟" },
-    { "key": "confirm_mode", "label": "结束判定", "type": "select", "default": "等待全部任务完成", "options": ["等待全部任务完成", "仅验证开始任务"], "hint": "「仅验证开始任务」用于联调：MAA 一开始任务就关掉 MAA/方舟并继续后续步骤" }
+    {
+      "key": "exe",
+      "label": "MAA.exe 路径",
+      "type": "text",
+      "default": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\MAA.exe"
+    },
+    {
+      "key": "gui_log",
+      "label": "gui.log 路径",
+      "type": "text",
+      "default": "C:\\Users\\wangr\\Downloads\\MAA-v4.24.0-win-x64\\debug\\gui.log"
+    },
+    {
+      "key": "package",
+      "label": "游戏包名",
+      "type": "text",
+      "default": "com.hypergryph.arknights"
+    },
+    {
+      "key": "adb_path",
+      "label": "ADB 路径（仅结束方舟用）",
+      "type": "text",
+      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe",
+      "shared": "adb_path"
+    },
+    {
+      "key": "address",
+      "label": "ADB 地址",
+      "type": "text",
+      "default": "127.0.0.1:16416",
+      "shared": "adb_address"
+    },
+    {
+      "key": "timeout",
+      "label": "等待全部任务完成超时(秒)",
+      "type": "number",
+      "default": 2400,
+      "hint": "实测约 18 分钟"
+    },
+    {
+      "key": "confirm_mode",
+      "label": "结束判定",
+      "type": "select",
+      "default": "等待全部任务完成",
+      "options": [
+        "等待全部任务完成",
+        "仅验证开始任务"
+      ],
+      "hint": "「仅验证开始任务」用于联调：MAA 一开始任务就关掉 MAA/方舟并继续后续步骤"
+    }
   ]
 }

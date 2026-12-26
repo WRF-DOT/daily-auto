@@ -1,0 +1,34 @@
+{
+    "FGO_启动": {
+        "action": "StartApp",
+        "package": "com.bilibili.fgo.vivo",
+        "next": [
+            "[JumpBack]步骤_引导点击",
+            "[JumpBack]步骤_关闭vivo弹窗",
+            "[JumpBack]步骤_点击开始更新",
+            "[JumpBack]步骤_领取关闭弹窗",
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "[JumpBack]步骤_点击屏幕开始",
+            "到达主界面"
+        ],
+        "timeout": 300000,
+        "rate_limit": 700,
+        "post_delay": 600,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "到达主界面": {
+        "recognition": "TemplateMatch",
+        "template": "ap_plus.png",
+        "roi": [
+            125,
+            652,
+            95,
+            66
+        ],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "next": []
+    }
+}

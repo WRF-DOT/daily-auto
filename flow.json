@@ -3,15 +3,23 @@
   "stop_on_fail": true,
   "flows": {
     "daily": {
-      "name": "全套日常",
+      "name": "每日全套",
       "steps": [
         {
           "id": "mumu_start",
           "enabled": true
         },
         {
+          "id": "fgo_start",
+          "enabled": true
+        },
+        {
           "id": "fgo_apple",
           "enabled": true
+        },
+        {
+          "id": "fgo_stage",
+          "enabled": false
         },
         {
           "id": "ark_maa",

@@ -1,0 +1,254 @@
+{
+    "步骤_主界面_开始": {
+        "recognition": "TemplateMatch",
+        "template": [
+            "ap_plus.png",
+            "x_announce.png",
+            "x_box_1.png",
+            "x_box_2.png",
+            "x_tips.png"
+        ],
+        "roi": [
+            0,
+            0,
+            1280,
+            720
+        ],
+        "threshold": [
+            0.85,
+            0.8,
+            0.8,
+            0.8,
+            0.8
+        ],
+        "action": "DoNothing",
+        "next": [
+            "步骤_寻找冠位戴冠战横幅",
+            "[JumpBack]步骤_关闭右上角弹窗",
+            "步骤_主界面_滑动找横幅"
+        ],
+        "timeout": 15000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_主界面_滑动找横幅": {
+        "recognition": "TemplateMatch",
+        "template": "ap_plus.png",
+        "roi": [
+            125,
+            652,
+            95,
+            66
+        ],
+        "threshold": 0.85,
+        "action": "Swipe",
+        "begin": [
+            1000,
+            600,
+            1,
+            1
+        ],
+        "end": [
+            1000,
+            300,
+            1,
+            1
+        ],
+        "duration": 350,
+        "post_delay": 800,
+        "max_hit": 6,
+        "next": [
+            "步骤_寻找冠位戴冠战横幅",
+            "步骤_主界面_滑动找横幅"
+        ],
+        "timeout": 20000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_寻找冠位戴冠战横幅": {
+        "recognition": "TemplateMatch",
+        "template": "main_banner_grandduel.png",
+        "roi": [
+            630,
+            150,
+            640,
+            420
+        ],
+        "threshold": 0.8,
+        "action": "Click",
+        "next": [
+            "步骤_职阶_判断剑士",
+            "步骤_职阶_点向上箭头"
+        ],
+        "timeout": 9000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "post_delay": 1400,
+        "rate_limit": 400
+    },
+    "步骤_职阶_判断剑士": {
+        "recognition": "TemplateMatch",
+        "template": "class_saber_text.png",
+        "roi": [
+            33,
+            267,
+            413,
+            187
+        ],
+        "threshold": 0.82,
+        "action": "Click",
+        "target": [
+            1017,
+            572,
+            1,
+            1
+        ],
+        "post_delay": 1800,
+        "next": [
+            "步骤_关卡列表_点击关卡",
+            "步骤_关卡列表_下拉"
+        ],
+        "timeout": 9000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "pre_delay": 2800
+    },
+    "步骤_职阶_点向上箭头": {
+        "recognition": "TemplateMatch",
+        "template": "class_arrow_up.png",
+        "roi": [
+            100,
+            120,
+            267,
+            233
+        ],
+        "threshold": 0.85,
+        "action": "Click",
+        "post_delay": 900,
+        "max_hit": 18,
+        "next": [
+            "步骤_职阶_判断剑士",
+            "步骤_职阶_点向上箭头"
+        ],
+        "timeout": 30000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_关卡列表_点击关卡": {
+        "recognition": "TemplateMatch",
+        "template": "quest_name_saber.png",
+        "roi": [
+            667,
+            67,
+            600,
+            587
+        ],
+        "threshold": 0.86,
+        "action": "Click",
+        "post_delay": 1600,
+        "next": [
+            "步骤_关卡确认弹窗"
+        ],
+        "timeout": 9000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "pre_delay": 300
+    },
+    "步骤_关卡列表_下拉": {
+        "recognition": "TemplateMatch",
+        "template": "quest_name_saber.png",
+        "threshold": 0.65,
+        "action": "Swipe",
+        "begin": [
+            867,
+            300,
+            1,
+            1
+        ],
+        "end": [
+            867,
+            567,
+            1,
+            1
+        ],
+        "duration": 500,
+        "post_delay": 1000,
+        "max_hit": 6,
+        "next": [
+            "步骤_关卡列表_点击关卡",
+            "步骤_关卡列表_下拉"
+        ],
+        "timeout": 20000,
+        "on_error": [
+            "失败_关闭FGO"
+        ],
+        "roi": [
+            667,
+            67,
+            600,
+            587
+        ]
+    },
+    "步骤_关卡确认弹窗": {
+        "recognition": "TemplateMatch",
+        "template": "btn_cancel.png",
+        "roi": [
+            250,
+            480,
+            750,
+            180
+        ],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "next": [
+            "步骤_点击任务开始"
+        ],
+        "timeout": 9000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "步骤_点击任务开始": {
+        "recognition": "TemplateMatch",
+        "template": "btn_quest_start.png",
+        "roi": [
+            600,
+            467,
+            600,
+            200
+        ],
+        "threshold": 0.85,
+        "action": "Click",
+        "post_delay": 1200,
+        "next": [
+            "完成_进入关卡"
+        ],
+        "timeout": 9000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    },
+    "完成_进入关卡": {
+        "recognition": "TemplateMatch",
+        "template": "support_title.png",
+        "roi": [
+            900,
+            0,
+            380,
+            90
+        ],
+        "threshold": 0.8,
+        "action": "DoNothing",
+        "next": [],
+        "timeout": 25000,
+        "on_error": [
+            "失败_关闭FGO"
+        ]
+    }
+}

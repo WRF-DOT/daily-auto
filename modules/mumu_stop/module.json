@@ -3,8 +3,25 @@
   "name": "关闭 MuMu 模拟器",
   "desc": "关闭 MuMu 实例并确认完全退出，为终末地让出屏幕和内存。",
   "fields": [
-    { "key": "manager", "label": "MuMuManager 路径", "type": "text", "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe" },
-    { "key": "index", "label": "实例索引", "type": "number", "default": 1 },
-    { "key": "timeout", "label": "等待退出超时(秒)", "type": "number", "default": 90 }
+    {
+      "key": "manager",
+      "label": "MuMuManager 路径",
+      "type": "text",
+      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\nx_main\\MuMuManager.exe",
+      "shared": "mumu_manager"
+    },
+    {
+      "key": "index",
+      "label": "实例索引",
+      "type": "number",
+      "default": 1,
+      "shared": "mumu_index"
+    },
+    {
+      "key": "timeout",
+      "label": "等待退出超时(秒)",
+      "type": "number",
+      "default": 90
+    }
   ]
 }

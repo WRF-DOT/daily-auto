@@ -1,0 +1,67 @@
+{
+  "id": "fgo_stage",
+  "name": "FGO 刷关卡（BBC）",
+  "desc": "从主界面进入指定关卡：主界面滑出「冠位戴冠战」→ 职阶选剑士（剑冠位战）→ 关卡列表找到目标关卡 → 点关卡 → 确认弹窗点「任务开始」→ 进入助战/战斗 → 启动 BBchannel 并点「开始」→ 等「脚本停止！」弹窗 → 关闭 BBC 与 FGO。关卡由下方「指定关卡」下拉框选择。",
+  "fields": [
+    {
+      "key": "stage",
+      "label": "指定关卡",
+      "type": "select",
+      "default": "剑冠位战",
+      "options_file": "fgo_common/stages.json",
+      "hint": "下拉列表读自 fgo_common/stages.json；以后新增关卡 = 注册表里加一条 + resource/pipeline 里加对应节点和模板"
+    },
+    {
+      "key": "confirm_mode",
+      "label": "结束判定",
+      "type": "select",
+      "default": "等待 BBC 完成",
+      "options": [
+        "等待 BBC 完成",
+        "仅验证选关"
+      ],
+      "hint": "「仅验证选关」用于联调：走到关卡确认弹窗（不点任务开始、不耗体力）就关掉 FGO 结束"
+    },
+    {
+      "key": "package",
+      "label": "游戏包名",
+      "type": "text",
+      "default": "com.bilibili.fgo.vivo",
+      "shared": "package"
+    },
+    {
+      "key": "adb_path",
+      "label": "ADB 路径",
+      "type": "text",
+      "default": "D:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\adb.exe",
+      "shared": "adb_path"
+    },
+    {
+      "key": "address",
+      "label": "ADB 地址",
+      "type": "text",
+      "default": "127.0.0.1:16416",
+      "shared": "adb_address"
+    },
+    {
+      "key": "bbc_exe",
+      "label": "BBC 程序路径",
+      "type": "text",
+      "default": "D:\\ceshi\\BBchannel\\dist\\BBchannel64\\BBchannel.exe",
+      "hint": "也可填 D:\\ceshi\\BBchannel\\启动.cmd；用 exe 直启时工作目录必须是 BBchannel 根目录，否则读不到 scripts_settings.json"
+    },
+    {
+      "key": "bbc_cwd",
+      "label": "BBC 工作目录",
+      "type": "text",
+      "default": "D:\\ceshi\\BBchannel"
+    },
+    {
+      "key": "timeout",
+      "label": "等待 BBC 完成超时(秒)",
+      "type": "number",
+      "default": 10800,
+      "hint": "一天要打多把（每把还要等挂助战），耗时可能很长；默认 3 小时。等待期间只按分钟播报、只查窗口标题不截图"
+    }
+  ]
+}
