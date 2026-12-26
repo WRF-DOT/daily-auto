@@ -28,7 +28,8 @@
       "key": "timeout",
       "label": "等待超时(秒)",
       "type": "number",
-      "default": 90
+      "default": 90,
+      "shared": "timeout_mumu_start"
     }
   ]
 }

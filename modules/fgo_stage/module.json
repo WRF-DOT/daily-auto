@@ -9,7 +9,7 @@
       "type": "select",
       "default": "剑冠位战",
       "options_file": "fgo_common/stages.json",
-      "hint": "下拉列表读自 fgo_common/stages.json；以后新增关卡 = 注册表里加一条 + resource/pipeline 里加对应节点和模板"
+      "hint": "下拉列表读自 fgo_common/stages.json；新增关卡 = 改注册表 + 加模板"
     },
     {
       "key": "confirm_mode",
@@ -20,14 +20,14 @@
         "等待 BBC 完成",
         "仅验证选关"
       ],
-      "hint": "「仅验证选关」用于联调：走到关卡确认弹窗（不点任务开始、不耗体力）就关掉 FGO 结束"
+      "hint": "「仅验证选关」只到确认弹窗（不点任务开始、不耗体力）就关 FGO"
     },
     {
       "key": "package",
       "label": "游戏包名",
       "type": "text",
       "default": "com.bilibili.fgo.vivo",
-      "shared": "package"
+      "shared": "fgo_package"
     },
     {
       "key": "adb_path",
@@ -48,20 +48,21 @@
       "label": "BBC 程序路径",
       "type": "text",
       "default": "D:\\ceshi\\BBchannel\\dist\\BBchannel64\\BBchannel.exe",
-      "hint": "也可填 D:\\ceshi\\BBchannel\\启动.cmd；用 exe 直启时工作目录必须是 BBchannel 根目录，否则读不到 scripts_settings.json"
+      "shared": "bbc_exe"
     },
     {
       "key": "bbc_cwd",
       "label": "BBC 工作目录",
       "type": "text",
-      "default": "D:\\ceshi\\BBchannel"
+      "default": "D:\\ceshi\\BBchannel",
+      "shared": "bbc_cwd"
     },
     {
       "key": "timeout",
       "label": "等待 BBC 完成超时(秒)",
       "type": "number",
       "default": 10800,
-      "hint": "一天要打多把（每把还要等挂助战），耗时可能很长；默认 3 小时。等待期间只按分钟播报、只查窗口标题不截图"
+      "shared": "timeout_bbc"
     }
   ]
 }

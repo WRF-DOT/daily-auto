@@ -18,13 +18,14 @@
       "label": "游戏包名",
       "type": "text",
       "default": "com.bilibili.fgo.vivo",
-      "shared": "package"
+      "shared": "fgo_package"
     },
     {
       "key": "entry",
       "label": "流程入口节点",
       "type": "text",
-      "default": "步骤_进入主界面入口"
+      "default": "步骤_进入主界面入口",
+      "hidden": true
     },
     {
       "key": "adb_path",

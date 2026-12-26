@@ -19,18 +19,21 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont, QTextCursor
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
-    QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy,
+    QStackedWidget, QVBoxLayout, QWidget,
 )
 
-from common_config import FIELDS as SHARED_FIELDS, load_common, resolve as resolve_shared
+from common_config import (
+    DEFAULTS as COMMON_DEFAULTS, GROUPS as SETTING_GROUPS, SELECT_OPTIONS,
+    load_common, resolve as resolve_shared,
+)
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 FLOW_PATH = ROOT / "flow.json"
 APP_TITLE = "DailyAuto"
-APP_VER = "v0.2"
+APP_VER = "v0.3"
 # 互斥对：FGO 搓苹果 / 刷关卡 二选一（勾了刷关卡会自动取消搓苹果，反之亦然）
 EXCLUSIVE = ("fgo_apple", "fgo_stage")
 
@@ -202,17 +205,21 @@ class MainWindow(QMainWindow):
         self.btn_settings = QPushButton("⚙ 设置")
         self.btn_settings.setObjectName("miniBtn")
         self.btn_settings.setCursor(Qt.PointingHandCursor)
-        self.btn_settings.setToolTip("统一配置 FGO 游戏包名、ADB 路径、ADB 端口、MuMu 路径等公用参数（多个步骤共用，填一次即可）")
-        self.btn_settings.clicked.connect(self._open_settings)
+        self.btn_settings.setToolTip("装机时配一次就好的东西：FGO 包名、ADB 路径 / 端口、MuMu / MAA / MAAEnd / BBC / 终末地路径、按钮比例、超时等")
+        self.btn_settings.clicked.connect(self._on_settings_btn)
         tl.addWidget(self.btn_settings)
         root.addWidget(top)
 
-        # 主体
+        # 页面栈：0 = 主界面，1 = 设置页（在同一个窗口里跳转，不另开窗口）
+        self.stack = QStackedWidget()
+        root.addWidget(self.stack, 1)
+
+        # 主体（主界面）
         body = QWidget()
         bl = QHBoxLayout(body)
         bl.setContentsMargins(10, 10, 10, 10)
         bl.setSpacing(10)
-        root.addWidget(body, 1)
+        self.stack.addWidget(body)
 
         # 左侧步骤卡片
         left = QFrame()
@@ -335,6 +342,11 @@ class MainWindow(QMainWindow):
         act.addWidget(self.btn_main)
         rl.addLayout(act)
 
+        self.settings_page = SettingsPage(self.config)
+        self.settings_page.saveRequested.connect(self._save_settings)
+        self.settings_page.cancelRequested.connect(self._cancel_settings)
+        self.stack.addWidget(self.settings_page)
+
     def _populate_steps(self):
         """按当前 flow 重建左侧步骤列表。"""
         lay = self.steps_layout
@@ -379,22 +391,37 @@ class MainWindow(QMainWindow):
             if f.get("shared"):
                 has_shared = True
                 continue
+            if f.get("hidden"):
+                continue
             key = f["key"]
             val = params.get(key, f.get("default"))
             editor, kind = self._make_editor(sid, f, val)
             lbl = QLabel(f.get("label", key))
             lbl.setObjectName("formLabel")
-            self.form_layout.addRow(lbl, editor)
             if f.get("hint"):
+                # 控件 + 说明包在同一个竖向容器里，避免 QFormLayout 对换行说明文字高度估算偏小
+                cell = QWidget()
+                cv = QVBoxLayout(cell)
+                cv.setContentsMargins(0, 0, 0, 0)
+                cv.setSpacing(2)
+                cv.addWidget(editor)
                 hint = QLabel(f["hint"])
                 hint.setStyleSheet("color:#8a8a8a;font-size:11.5px;")
-                hint.setWordWrap(True)
-                self.form_layout.addRow(QLabel(""), hint)
+                hint.setWordWrap(False)
+                hint.setToolTip(f["hint"])
+                cv.addWidget(hint)
+                self.form_layout.addRow(lbl, cell)
+            else:
+                self.form_layout.addRow(lbl, editor)
             self.editors.append((key, editor, kind, f))
-        self.shared_note.setText(
-            "游戏包名 / ADB 路径 / ADB 端口 / MuMu 路径 等公用项已在右上角「⚙ 设置」里统一配置，此处自动读取。"
-        )
-        self.shared_note.setVisible(has_shared)
+        if not self.editors:
+            self.shared_note.setText("这个步骤没有需要你改的东西 —— 路径 / 包名 / 超时等都在右上角「⚙ 设置」里配好了。")
+            self.shared_note.setVisible(True)
+        elif has_shared:
+            self.shared_note.setText("其它参数（路径 / 包名 / 超时等）已在右上角「⚙ 设置」里统一配置，这里只留平时可能要换的选项。")
+            self.shared_note.setVisible(True)
+        else:
+            self.shared_note.setVisible(False)
 
     def _params_of(self, sid):
         common = load_common(self.config)
@@ -505,24 +532,42 @@ class MainWindow(QMainWindow):
             row.check.blockSignals(False)
         self._on_toggle(None, False)
 
-    # ---------------------------------------------------------------- 设置（公用参数）
-    def _open_settings(self):
+    # ---------------------------------------------------------------- 设置页（窗口内跳转）
+    def _on_settings_btn(self):
+        if self.stack.currentIndex() == 1:
+            self._cancel_settings()
+        else:
+            self._enter_settings()
+
+    def _enter_settings(self):
         if self._running:
             self.append_log("运行中不能修改设置，先停止流程。", "warn")
             return
-        dlg = SettingsDialog(self, self.config)
-        if dlg.exec() != QDialog.Accepted:
-            return
+        self.settings_page.load(self.config)
+        self.stack.setCurrentIndex(1)
+        self.btn_settings.setText("← 返回")
+        self.status_lbl.setText("设置 · 公用参数")
+
+    def _leave_settings(self):
+        self.stack.setCurrentIndex(0)
+        self.btn_settings.setText("⚙ 设置")
+        self.status_lbl.setText("就绪")
+
+    def _cancel_settings(self):
+        self._leave_settings()
+
+    def _save_settings(self, common):
         try:
             doc = load_json(CONFIG_PATH)
-            doc["common"] = dlg.result_common
+            doc["common"] = common
             save_json(CONFIG_PATH, doc)
             self.config = doc
             self.append_log("设置已保存：公用参数已更新", "ok")
-            if self.selected:
-                self._select_step(self.selected)
         except Exception as e:
             self.append_log(f"保存 config.json 失败: {e}", "err")
+        if self.selected:
+            self._select_step(self.selected)
+        self._leave_settings()
 
     # ---------------------------------------------------------------- 日志
     def append_log(self, msg, level="info", prefix=None):
@@ -742,60 +787,136 @@ class MainWindow(QMainWindow):
         e.accept()
 
 
-class SettingsDialog(QDialog):
-    """设置：配置多个步骤共用的参数（写入 config.json 的 common 段）。"""
+class SettingsPage(QWidget):
+    """设置页（嵌在主窗口里，不另开窗口）：装机时配一次就好的公用参数，写回 config.json 的 common 段。"""
 
-    def __init__(self, parent, config_doc):
-        super().__init__(parent)
-        self.setWindowTitle("设置 · 公用参数")
-        self.result_common = None
-        common = load_common(config_doc)
-        lay = QVBoxLayout(self)
-        lay.setSpacing(10)
-        tip = QLabel("下面这些参数被多个步骤共用（FGO 三个步骤、明日方舟、MuMu 启停），只在这里填一次，各步骤会自动读取。")
-        tip.setStyleSheet("color:#616161;font-size:12px;")
-        tip.setWordWrap(True)
-        lay.addWidget(tip)
-        form = QFormLayout()
-        form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
-        form.setSpacing(8)
+    saveRequested = Signal(dict)
+    cancelRequested = Signal()
+
+    def __init__(self, config_doc):
+        super().__init__()
         self.edits = {}
-        for key, label, typ, hint in SHARED_FIELDS:
-            ed = QLineEdit("" if common.get(key) is None else str(common.get(key)))
-            lbl = QLabel(label)
-            lbl.setObjectName("formLabel")
-            form.addRow(lbl, ed)
-            if hint:
-                h = QLabel(hint)
-                h.setStyleSheet("color:#8a8a8a;font-size:11.5px;")
-                h.setWordWrap(False)
-                h.setToolTip(hint)
-                form.addRow(QLabel(""), h)
-            self.edits[key] = (ed, typ, label)
-        lay.addLayout(form)
-        btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Ok).setText("保存")
-        btns.button(QDialogButtonBox.Cancel).setText("取消")
-        btns.accepted.connect(self._on_accept)
-        btns.rejected.connect(self.reject)
-        lay.addWidget(btns)
-        self.resize(740, 430)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(14, 12, 14, 10)
+        lay.setSpacing(10)
 
-    def _on_accept(self):
+        head = QHBoxLayout()
+        t = QLabel("设置 · 公用参数")
+        t.setObjectName("optTitle")
+        sub = QLabel("换机器 / 重装才需要改的东西都在这里；每个步骤面板只留平时可能要换的玩法选项（如关卡）。")
+        sub.setObjectName("optDesc")
+        sub.setWordWrap(True)
+        b_def = QPushButton("恢复默认")
+        b_def.setObjectName("miniBtn")
+        b_def.setCursor(Qt.PointingHandCursor)
+        b_def.clicked.connect(self._restore_defaults)
+        head.addWidget(t)
+        head.addSpacing(10)
+        head.addWidget(sub, 1)
+        head.addWidget(b_def)
+        lay.addLayout(head)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        holder = QWidget()
+        vl = QVBoxLayout(holder)
+        vl.setContentsMargins(0, 0, 4, 0)
+        vl.setSpacing(10)
+        for title, items in SETTING_GROUPS:
+            card = QFrame()
+            card.setObjectName("card")
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(14, 10, 14, 12)
+            cl.setSpacing(6)
+            ct = QLabel(title)
+            ct.setStyleSheet("font-weight:600;")
+            cl.addWidget(ct)
+            form = QFormLayout()
+            form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+            form.setHorizontalSpacing(14)
+            form.setVerticalSpacing(6)
+            for key, label, typ, hint in items:
+                if typ == "select":
+                    w = QComboBox()
+                    w.addItems(SELECT_OPTIONS.get(key, []))
+                else:
+                    w = QLineEdit()
+                lbl = QLabel(label)
+                lbl.setObjectName("formLabel")
+                lbl.setMinimumWidth(160)
+                if hint:
+                    # 输入框 + 说明文字包在同一个竖向容器里，避免 QFormLayout 对换行说明文字高度估算偏小
+                    cell = QWidget()
+                    cv = QVBoxLayout(cell)
+                    cv.setContentsMargins(0, 0, 0, 0)
+                    cv.setSpacing(2)
+                    cv.addWidget(w)
+                    h = QLabel(hint)
+                    h.setStyleSheet("color:#8a8a8a;font-size:11.5px;")
+                    h.setWordWrap(True)
+                    cv.addWidget(h)
+                    form.addRow(lbl, cell)
+                else:
+                    form.addRow(lbl, w)
+                self.edits[key] = (w, typ, label)
+            cl.addLayout(form)
+            vl.addWidget(card)
+        vl.addStretch(1)
+        scroll.setWidget(holder)
+        lay.addWidget(scroll, 1)
+
+        foot = QHBoxLayout()
+        foot.setContentsMargins(0, 2, 0, 2)
+        foot.addStretch(1)
+        b_cancel = QPushButton("取消")
+        b_cancel.setObjectName("miniBtn")
+        b_cancel.setCursor(Qt.PointingHandCursor)
+        b_cancel.clicked.connect(self.cancelRequested.emit)
+        b_save = QPushButton("保存并返回")
+        b_save.setObjectName("btnMain")
+        b_save.setCursor(Qt.PointingHandCursor)
+        b_save.clicked.connect(self._on_save)
+        foot.addWidget(b_cancel)
+        foot.addWidget(b_save)
+        lay.addLayout(foot)
+        self.load(config_doc)
+
+    def load(self, config_doc):
+        common = load_common(config_doc)
+        for key, (w, typ, _label) in self.edits.items():
+            v = common.get(key)
+            if typ == "select":
+                w.setCurrentText("" if v is None else str(v))
+            else:
+                w.setText("" if v is None else str(v))
+
+    def _restore_defaults(self):
+        for key, (w, typ, _label) in self.edits.items():
+            v = COMMON_DEFAULTS.get(key)
+            if typ == "select":
+                w.setCurrentText(str(v))
+            else:
+                w.setText("" if v is None else str(v))
+
+    def _on_save(self):
         common = {}
-        for key, (ed, typ, label) in self.edits.items():
-            text = ed.text().strip()
+        for key, (w, typ, label) in self.edits.items():
+            if typ == "select":
+                common[key] = w.currentText().strip()
+                continue
+            text = w.text().strip()
             if typ == "number":
                 try:
-                    text = int(float(text))
+                    fv = float(text)
+                    text = fv if "." in text else int(fv)
                 except ValueError:
                     QMessageBox.warning(self, "设置", f"「{label}」需要填数字。")
-                    ed.setFocus()
+                    w.setFocus()
                     return
             common[key] = text
-        self.result_common = common
-        self.accept()
+        self.saveRequested.emit(common)
 
 
 def _bring_to_front(w):
