@@ -6,6 +6,7 @@
 - 右侧下：实时日志
 - 底部：状态 + 开始/停止（子进程跑 orchestrator.py --events）
 """
+import codecs
 import html
 import json
 import os
@@ -152,6 +153,9 @@ class MainWindow(QMainWindow):
         self.proc = None
         self._buf = ""
         self._errbuf = ""
+        # 增量 UTF-8 解码：管道按块到达时多字节汉字可能被切在两块中间，整块独立解码会变成 �
+        self._dec_out = codecs.getincrementaldecoder("utf-8")("replace")
+        self._dec_err = codecs.getincrementaldecoder("utf-8")("replace")
         self._proc_q = None
         self._running = False
         self._t_start = 0.0
@@ -636,6 +640,8 @@ class MainWindow(QMainWindow):
             row.set_badge("pending")
         self._buf = ""
         self._errbuf = ""
+        self._dec_out.reset()
+        self._dec_err.reset()
         self._t_start = time.time()
         py = ROOT / ".venv" / "Scripts" / "pythonw.exe"
         if not py.exists():
@@ -709,7 +715,7 @@ class MainWindow(QMainWindow):
                 if kind == "out":
                     self._take_stdout_bytes(payload)
                 elif kind == "err":
-                    self._errbuf += payload.decode("utf-8", "ignore")
+                    self._errbuf += self._dec_err.decode(payload)
                     if len(self._errbuf) > 30000:
                         self._errbuf = self._errbuf[-30000:]
                 elif kind == "exit":
@@ -744,7 +750,7 @@ class MainWindow(QMainWindow):
                 pass
 
     def _take_stdout_bytes(self, data):
-        self._buf += data.decode("utf-8", "replace")
+        self._buf += self._dec_out.decode(data)
         while "\n" in self._buf:
             line, self._buf = self._buf.split("\n", 1)
             line = line.strip()

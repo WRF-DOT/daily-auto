@@ -15,6 +15,10 @@ COMMON_RES = ROOT / "fgo_common" / "resource"
 STAGES_FILE = ROOT / "fgo_common" / "stages.json"
 
 
+class StopRequested(Exception):
+    """流程被用户/上层要求停止（编排器 ctx.check_stop / sleep 抛出，模块与 fgo_kit 共用同一类）。"""
+
+
 # ---------------------------------------------------------------- 关卡注册表
 def load_stages():
     """读取 fgo_common/stages.json 里的 stages 列表。"""
@@ -226,23 +230,29 @@ class FgoSession:
             while not job.done:
                 ctx.check_stop()
                 time.sleep(0.3)
-        except BaseException as e:
-            if type(e).__name__ == "StopRequested":
-                ctx.warn("收到停止请求，正在中断 FGO 任务并关闭游戏 …")
-            try:
-                self.tasker.post_stop()
-            except Exception:
-                pass
-            time.sleep(1.0)
-            try:
-                self.close_app()
-            except Exception:
-                pass
+        except StopRequested:
+            ctx.warn("收到停止请求，正在中断 FGO 任务并关闭游戏 …")
+            self._abort_task()
+            raise
+        except BaseException:
+            self._abort_task()
             raise
         elapsed = time.time() - t0
         detail = job.get()
         names = [n.name for n in detail.nodes] if detail else []
         return bool(job.succeeded), names, elapsed
+
+    def _abort_task(self):
+        """中断 maafw task 并强制关闭游戏（停止 / 异常收尾共用）。"""
+        try:
+            self.tasker.post_stop()
+        except Exception:
+            pass
+        time.sleep(1.0)
+        try:
+            self.close_app()
+        except Exception:
+            pass
 
     def close_app(self):
         """强制关闭游戏（adb am force-stop，走同一个 controller，不另起 adb）。"""

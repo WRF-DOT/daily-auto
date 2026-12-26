@@ -33,14 +33,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from common_config import ensure_config_file, load_common, required_missing, resolve as resolve_shared
+from fgo_kit import StopRequested
 
 # numpy 自带的 OpenBLAS 在某些 pythonw 启动链下会在 DLL 初始化里卡死；限制单线程可避开线程池初始化。
 # 必须在 numpy 被导入前设置，所以放在所有模块导入之前。
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-
-
-class StopRequested(Exception):
-    """流程被用户/上层要求停止。"""
 
 
 def _now():
@@ -88,17 +85,21 @@ class Ctx:
             time.sleep(min(0.25, max(0.0, end - time.time())))
 
     def wait_until(self, cond, timeout, interval=0.5, desc=""):
-        """轮询 cond() 直到为真；超时抛 TimeoutError。"""
+        """轮询 cond() 直到为真；超时抛 TimeoutError（若条件函数一直抛异常，把最后一次原因带在错误里）。"""
         deadline = time.time() + timeout
+        last_err = None
         while True:
             self.check_stop()
             try:
                 if cond():
                     return True
-            except Exception:
-                pass
+            except Exception as e:
+                last_err = e
             if time.time() >= deadline:
-                raise TimeoutError(f"等待超时（{timeout}s）{('：' + desc) if desc else ''}")
+                reason = f"：{desc}" if desc else ""
+                if last_err is not None:
+                    reason += f"（条件函数最近异常：{type(last_err).__name__}: {last_err}）"
+                raise TimeoutError(f"等待超时（{timeout}s）{reason}")
             self.sleep(interval)
 
 
@@ -106,7 +107,6 @@ class Orchestrator:
     def __init__(self, events=False):
         self.events = events
         self.stop_event = threading.Event()
-        self._human_out = sys.stdout  # 非事件模式用
 
         ensure_config_file(ROOT / "config.json")
         self.config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
@@ -310,6 +310,8 @@ def _stdin_watcher(stop_event):
        主线程加载 numpy/OpenBLAS 的 DLL 会死锁卡死（从计划任务启动的 GUI 拉起编排器时必现）。
     所以改为轮询：管道用 PeekNamedPipe 看有没有数据再读，控制台用 kbhit 看按键。
     """
+    if os.name != "nt":
+        return  # 仅支持 Windows（下面依赖 msvcrt / kernel32；放在 import 之前避免非 Windows 分支永远不可达）
     try:
         import ctypes
         import msvcrt
@@ -329,14 +331,6 @@ def _stdin_watcher(stop_event):
                 stop_event.set()
                 return True
             return False
-
-        if os.name != "nt":
-            while True:
-                data = os.read(0, 256)
-                if not data:
-                    return
-                if _feed(data):
-                    return
 
         try:
             handle = msvcrt.get_osfhandle(0)
