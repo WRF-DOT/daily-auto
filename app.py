@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 FLOW_PATH = ROOT / "flow.json"
 APP_TITLE = "DailyAuto"
-APP_VER = "v0.3"
+APP_VER = "v0.4"
 # 互斥对：FGO 搓苹果 / 刷关卡 二选一（勾了刷关卡会自动取消搓苹果，反之亦然）
 EXCLUSIVE = ("fgo_apple", "fgo_stage")
 

@@ -247,7 +247,16 @@ class Orchestrator:
                            "summary": "未启用", "seconds": 0.0, "time": _now()})
 
         overall = "ok"
-        for sid in enabled:
+        # FGO 启动 / 搓苹果偶发被弹窗、公告等一次性干扰打断时，自动把这两步重跑一遍
+        # （每一步各自最多重试 1 次；重跑时从「启动到主界面」开始，因为搓苹果失败会把 FGO 关掉）
+        retry_pair = ("fgo_start", "fgo_apple")
+        retry_names = {"fgo_start": "启动到主界面", "fgo_apple": "搓苹果"}
+        retried = set()
+        queue = list(enabled)
+        i = 0
+        while i < len(queue):
+            sid = queue[i]
+            i += 1
             if self.stop_event.is_set():
                 overall = "stopped"
                 break
@@ -290,6 +299,14 @@ class Orchestrator:
                        "seconds": round(dt, 1), "time": _now()})
 
             if status == "failed":
+                if sid in retry_pair and sid not in retried:
+                    retried.add(sid)
+                    redo = [s for s in retry_pair if s in enabled and
+                            (retry_pair.index(s) <= retry_pair.index(sid))]
+                    self.emit({"event": "log", "id": sid, "level": "warn", "time": _now(),
+                               "msg": "失败，自动重新执行一遍：" + " → ".join(retry_names.get(s, s) for s in redo)})
+                    queue[i:i] = redo
+                    continue
                 overall = "failed"
                 if self.flow_doc.get("stop_on_fail", True):
                     break
